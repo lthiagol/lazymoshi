@@ -188,6 +188,11 @@ func (m Model) handleKey(key tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			return m, hostCmd
 		}
 	}
+	if m.focus == panelDoctor {
+		if doctorCmd, ok := m.doctorKey(key.String()); ok {
+			return m, doctorCmd
+		}
+	}
 
 	var cmd tea.Cmd
 	switch key.String() {

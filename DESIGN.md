@@ -104,7 +104,7 @@ Global: `↑↓`/`jk` move · `tab`/`shift+tab` next/prev panel · `1`–`6` jum
 | Panel | Keys |
 |---|---|
 | Host | `U` update · `v` update to version · `r` restart daemon · on E2EE tab `e` enable `d` disable `o` rotate · `p` pair · `P` unpair · on SSH keys tab `x` revoke · on Logs tab `f` follow on/off |
-| Doctor | `f` run the selected check's fix · `F` `doctor -y` |
+| Doctor | `f` run the selected feature's fixes · `F` `doctor -y` |
 | Agents | `i` install/repair · `I` install `--local` · `u` uninstall · `e` edit config file · `a` show all targets |
 | Settings | `space` toggle on/off or cycle enum · `enter` edit value |
 | Usage | `s` sync |

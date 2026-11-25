@@ -26,14 +26,17 @@ var globalKeys = []keyHint{
 
 // panelKeys is each panel's own keys, shown in the footer before the global
 // keys and listed in the help overlay. A panel's handler answers to its keys.
-// Host lists its keys by tab instead; see panelKeyHints.
+// Host and Doctor list theirs by tab or by state instead; see panelKeyHints.
 var panelKeys = [numPanels][]keyHint{}
 
 // panelKeyHints are the focused panel's own keys as the footer and help show
-// them: Host's depend on the tab that is open.
+// them: Host's depend on the tab that is open, Doctor's on the feature selected.
 func (m Model) panelKeyHints() []keyHint {
-	if m.focus == panelHost {
+	switch m.focus {
+	case panelHost:
 		return m.hostKeyHints()
+	case panelDoctor:
+		return m.doctorKeyHints()
 	}
 	return panelKeys[m.focus]
 }

@@ -10,8 +10,8 @@ import (
 
 // renderDetail draws the detail pane for the focused panel's selected row,
 // c being that panel's content: the title "<panel> › <row>", the panel's tab
-// row, and the row's fields as label: value lines. A Host row shows the body of
-// the active tab instead, the same for every row.
+// row, and the row's fields as label: value lines. A Host or Doctor row shows
+// the body of the active tab instead, the same for every row.
 func (m Model) renderDetail(c panelContent, w, h int) []string {
 	title := panelNames[m.focus]
 	var body []string
@@ -20,6 +20,11 @@ func (m Model) renderDetail(c panelContent, w, h int) []string {
 		body = append(body, tabRow(tabs, m.tab, avail), tabUnderline(tabs, m.tab, avail), "")
 	}
 	switch {
+	case m.focus == panelDoctor:
+		if len(c.items) > 0 {
+			title += " › " + c.items[m.selected(m.focus, len(c.items))].name
+		}
+		body = append(body, m.doctorBody(w-3)...)
 	case len(c.items) == 0:
 		body = append(body, c.placeholder())
 	case m.focus == panelHost:
