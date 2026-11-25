@@ -64,12 +64,19 @@ func (m Model) detailParts(c panelContent, w int) (title string, head, body []st
 		if st, ok := settingNamed(m.settings.val, name); ok {
 			body = m.settingBody(st, w-3)
 		}
+	case m.focus == panelUsage:
+		title += " › " + c.items[m.selected(m.focus, len(c.items))].name
+		if u, ok := m.selectedSnapshot(); ok {
+			body = m.usageBody(u, w-3)
+		}
+	case m.focus == panelSessions:
+		it := c.items[m.selected(m.focus, len(c.items))]
+		title += " › " + it.name
+		body = append(fieldLines(it.fields), "", style.Muted.Render("enter open in moshi (tmux)"))
 	default:
 		it := c.items[m.selected(m.focus, len(c.items))]
 		title += " › " + it.name
-		for _, f := range it.fields {
-			body = append(body, fieldLine(f.label, f.value))
-		}
+		body = fieldLines(it.fields)
 	}
 	return title, head, body
 }
@@ -185,6 +192,15 @@ func scrollHint(top, n, room int) string {
 // fieldLine is one label: value line of a detail body.
 func fieldLine(label, value string) string {
 	return style.Subtle.Render(label+":") + " " + value
+}
+
+// fieldLines is the detail body lines of a row's fields.
+func fieldLines(fields []field) []string {
+	lines := make([]string, 0, len(fields))
+	for _, f := range fields {
+		lines = append(lines, fieldLine(f.label, f.value))
+	}
+	return lines
 }
 
 // Gaps between tab names: two spaces when the row fits, one when it does not.

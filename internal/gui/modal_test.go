@@ -201,8 +201,8 @@ func TestHelpListsTheFocusedPanelsKeys(t *testing.T) {
 	m := press(start(t, c, 120, 40), "6")
 
 	m = press(m, "?")
-	if v := view(m); !strings.Contains(v, "Sessions") || !strings.Contains(v, "no keys yet") {
-		t.Errorf("help for Sessions lacks its panel heading:\n%s", v)
+	if v := view(m); !strings.Contains(v, "Sessions") || !strings.Contains(v, "enter  open") {
+		t.Errorf("help for Sessions lacks its panel heading or its enter key:\n%s", v)
 	}
 }
 

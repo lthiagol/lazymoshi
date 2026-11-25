@@ -348,7 +348,7 @@ func (m Model) usageContent() panelContent {
 	}
 	var items []item
 	for _, u := range m.usage.val {
-		name := u.Agent + " " + u.AccountLabel
+		name := usageName(u)
 		peak := style.Muted.Render("—")
 		if len(u.Windows) > 0 {
 			top := u.Windows[0].UsedPercentage
@@ -357,15 +357,10 @@ func (m Model) usageContent() panelContent {
 			}
 			peak = style.Subtle.Render(fmt.Sprintf("%.0f%%", top))
 		}
-		it := item{
-			name:   name,
-			text:   style.Plain.Render(name) + "  " + peak,
-			fields: []field{{"agent", u.Agent}, {"account", u.AccountLabel}},
-		}
-		for _, w := range u.Windows {
-			it.fields = append(it.fields, field{w.Label, fmt.Sprintf("%.0f%%, resets %s", w.UsedPercentage, timeText(w.ResetsAt))})
-		}
-		items = append(items, it)
+		items = append(items, item{
+			name: name,
+			text: style.Plain.Render(name) + "  " + peak,
+		})
 	}
 	return panelContent{count: strconv.Itoa(len(items)), items: items}
 }
@@ -376,18 +371,19 @@ func (m Model) sessionsContent() panelContent {
 	if !m.cwd.good() {
 		return panelContent{note: loadNote(m.cwd)}
 	}
+	now := m.clock()
+	// The row text is the panel column less its border and the selection mark.
+	rows := sessionRows(m.cwd.val, leftWidth(m.width)-4, now)
 	var items []item
-	for _, e := range m.cwd.val {
-		dir := homeRelative(e.Cwd)
-		sources := strings.Join(e.Sources, ",")
-		age := "—"
-		if !unset(e.LastUsed) {
-			age = ageText(time.Since(e.LastUsed))
-		}
+	for i, e := range m.cwd.val {
 		items = append(items, item{
-			name:   dir,
-			text:   style.Plain.Render(dir) + "  " + style.Subtle.Render(sources) + "  " + style.Muted.Render(age),
-			fields: []field{{"sources", sources}, {"last used", timeText(e.LastUsed)}},
+			name: homeRelative(e.Cwd),
+			text: rows[i],
+			fields: []field{
+				{"path", e.Cwd},
+				{"sources", strings.Join(e.Sources, ",")},
+				{"last used", lastUsedText(e.LastUsed, now)},
+			},
 		})
 	}
 	return panelContent{count: strconv.Itoa(len(items)), items: items}

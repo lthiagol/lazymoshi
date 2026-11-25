@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"slices"
 	"strconv"
+	"time"
 
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
@@ -49,10 +50,16 @@ type Model struct {
 	follow    *logFollow       // the running logs -f, or nil
 	config    configFile       // the Agents Config file tab's file and its read
 
-	// readFile reads a hook's config file, and editor builds the command that
-	// edits one. Tests replace them; New sets the real ones.
+	// readFile reads a hook's config file, editor builds the command that
+	// edits one, and open builds the moshi command Sessions runs on a directory.
+	// Tests replace them; New sets the real ones.
 	readFile func(path string) ([]byte, error)
 	editor   func(path string) *exec.Cmd
+	open     func(dir string) *exec.Cmd
+
+	// now is the clock the Usage and Sessions panels age by. Tests fix it; nil
+	// means time.Now.
+	now func() time.Time
 
 	tasks   task.Manager // the write queue
 	cmdLog  commandLog   // the Log pane's rows
@@ -72,7 +79,15 @@ type Model struct {
 // New returns the program model. It reads moshi-hook through c.
 func New(c *moshi.Client) tea.Model {
 	spin := spinner.New(spinner.WithSpinner(spinner.MiniDot), spinner.WithStyle(style.Accent))
-	return Model{client: c, spin: spin, readFile: readHookFile, editor: editorCmd}
+	return Model{client: c, spin: spin, readFile: readHookFile, editor: editorCmd, open: openCmd}
+}
+
+// clock is the time the Usage and Sessions panels age by.
+func (m Model) clock() time.Time {
+	if m.now == nil {
+		return time.Now()
+	}
+	return m.now()
 }
 
 // Init asks Update to start every read. Update starts them, so their Log rows
@@ -148,6 +163,9 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m, cmd
 	case configReadMsg:
 		m.config.land(msg)
+	case openDoneMsg:
+		cmd := m.openDone(msg)
+		return m, cmd
 	case editDoneMsg:
 		cmd := m.editDone(msg)
 		return m, cmd
@@ -240,6 +258,16 @@ func (m Model) handleKey(key tea.KeyPressMsg) (Model, tea.Cmd) {
 	if m.focus == panelSettings {
 		if settingCmd, ok := m.settingsKey(key.String()); ok {
 			return m, settingCmd
+		}
+	}
+	if m.focus == panelUsage {
+		if usageCmd, ok := m.usageKey(key.String()); ok {
+			return m, usageCmd
+		}
+	}
+	if m.focus == panelSessions {
+		if sessionCmd, ok := m.sessionsKey(key.String()); ok {
+			return m, sessionCmd
 		}
 	}
 

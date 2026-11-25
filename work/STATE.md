@@ -12,5 +12,5 @@
 | U6s | Generic detail-pane scroll (ctrl+d/ctrl+u) | done |
 | U7 | Agents panel + detail tabs + install/uninstall/local/edit | done |
 | U8 | Settings panel + toggle/cycle/edit | done |
-| U9 | Usage + Sessions panels | todo |
+| U9 | Usage + Sessions panels | done |
 | U10 | README, polish, screenshot-free smoke checklist | todo |

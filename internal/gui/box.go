@@ -70,3 +70,8 @@ func fitLine(s string, w int) string {
 func padRight(s string, w int) string {
 	return s + strings.Repeat(" ", max(0, w-lipgloss.Width(s)))
 }
+
+// padLeft pads s with spaces on the left to w cells. A wider s is left as it is.
+func padLeft(s string, w int) string {
+	return strings.Repeat(" ", max(0, w-lipgloss.Width(s))) + s
+}
