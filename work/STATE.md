@@ -14,4 +14,4 @@
 | U8 | Settings panel + toggle/cycle/edit | done |
 | U9 | Usage + Sessions panels | done |
 | U10 | README, polish, screenshot-free smoke checklist | done |
-| U11 | Mask secrets in the Agents Config file view | todo |
+| U11 | Mask secrets in the Agents Config file view | done |

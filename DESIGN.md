@@ -90,7 +90,7 @@ footer: panel keys │ global keys
 |---|---|---|---|
 | 1 | Host | daemon (running + running version), installed version, pairing, e2ee, auto-update | Status · Update · Service · E2EE · SSH keys · Logs |
 | 2 | Doctor | one row per feature (status icon + name) | Checks (grouped) · Features · Checklist (static "check these yourself" list) |
-| 3 | Agents | installed agents (status ≠ `not_found`); `a` toggles all targets | Overview (status, path, scope, missing list) · Config file (read-only, lines containing `moshi` highlighted) · Sessions (cwd-list rows whose sources include the agent) |
+| 3 | Agents | installed agents (status ≠ `not_found`); `a` toggles all targets | Overview (status, path, scope, missing list) · Config file (read-only, lines containing `moshi` highlighted, secret-looking values and bearer tokens masked as `••••••`) · Sessions (cwd-list rows whose sources include the agent) |
 | 4 | Settings | key + value | description, default/current value, inline editor |
 | 5 | Usage | one row per account: agent, label, worst window % | windows with bars and reset times |
 | 6 | Sessions | cwd-list rows (dir, sources, age) | dir, sources, last used; enter opens `moshi <dir>` |

@@ -181,6 +181,57 @@ func TestConfigFileSaysWhyItCannotShowAFile(t *testing.T) {
 	}
 }
 
+func TestConfigFileMasksSecretsOnScreen(t *testing.T) {
+	// A fake home keeps the path short, as ~/.claude/settings.json is, so the
+	// header's note is not cut off by the pane.
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	if err := os.Mkdir(filepath.Join(home, ".claude"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(home, ".claude", "settings.json")
+	body := "{\n" +
+		"  \"env\": {\n" +
+		"    \"MOSHI_TOKEN\": \"fake-moshi-token-value\"\n" +
+		"  },\n" +
+		"  \"headers\": {\n" +
+		"    \"X-Note\": \"Authorization: Bearer fake-bearer-value\"\n" +
+		"  },\n" +
+		"  \"matcher\": \"Bash\",\n" +
+		"  \"command\": \"moshi-hook claude stop\"\n" +
+		"}\n"
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c, _ := hookClient(t, path)
+	m := press(press(start(t, c, 160, 40), "3"), "]")
+	screen := view(m)
+	pane := detailPane(screen, 160)
+
+	for _, secret := range []string{"fake-moshi-token-value", "fake-bearer-value"} {
+		if strings.Contains(screen, secret) {
+			t.Errorf("Config file shows the secret %q:\n%s", secret, pane)
+		}
+	}
+	if !strings.Contains(screen, "••••••") {
+		t.Errorf("Config file shows no mask:\n%s", pane)
+	}
+	if line := screenLine(pane, "MOSHI_TOKEN"); !strings.Contains(line, "\"MOSHI_TOKEN\": \"••••••\"") {
+		t.Errorf("MOSHI_TOKEN line is not masked: %q", line)
+	}
+	if line := screenLine(pane, "X-Note"); !strings.Contains(line, "Authorization: Bearer ••••••") {
+		t.Errorf("Bearer header is not masked: %q", line)
+	}
+	for _, want := range []string{"\"matcher\": \"Bash\"", "\"command\": \"moshi-hook claude stop\""} {
+		if !strings.Contains(pane, want) {
+			t.Errorf("non-secret line %q changed or vanished:\n%s", want, pane)
+		}
+	}
+	if !strings.Contains(pane, "secrets hidden · e to edit") {
+		t.Errorf("Config file header lacks the secrets hidden note:\n%s", pane)
+	}
+}
+
 func TestRefreshAndEditorExitReReadTheConfigFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")
 	if err := os.WriteFile(path, []byte("first moshi line\n"), 0o600); err != nil {

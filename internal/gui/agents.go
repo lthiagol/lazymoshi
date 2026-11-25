@@ -314,9 +314,9 @@ func missingGrid(items []string, w int) []string {
 }
 
 // agentConfigBody is the Config file tab: the hook's file with line numbers, and
-// a ▌ gutter on each line that mentions moshi. The header names the file and
-// counts those lines. A hook with no file, a read still pending or a failed read
-// says so instead.
+// a ▌ gutter on each line that mentions moshi, and secret values hidden. The
+// header names the file and counts those lines. A hook with no file, a read still
+// pending or a failed read says so instead.
 func (m Model) agentConfigBody(h moshi.Hook) []string {
 	if !hasFile(h) {
 		return []string{style.Muted.Render("not installed")}
@@ -333,18 +333,24 @@ func (m Model) agentConfigBody(h moshi.Hook) []string {
 		text = strings.Split(strings.TrimSuffix(m.config.text, "\n"), "\n")
 	}
 	numW := len(strconv.Itoa(len(text)))
-	mentions := 0
+	mentions, masked := 0, false
 	rows := make([]string, len(text))
 	for i, line := range text {
 		line = strings.ReplaceAll(strings.TrimRight(line, "\r"), "\t", "  ")
-		gutter, shown := " ", style.Subtle.Render(line)
+		// Secrets are hidden on screen only; the file itself is never changed.
+		hidden := maskSecrets(line)
+		masked = masked || hidden != line
+		gutter, shown := " ", style.Subtle.Render(hidden)
 		if strings.Contains(strings.ToLower(line), "moshi") {
 			mentions++
-			gutter, shown = style.Accent.Render("▌"), style.Plain.Render(line)
+			gutter, shown = style.Accent.Render("▌"), style.Plain.Render(hidden)
 		}
 		rows[i] = style.Muted.Render(fmt.Sprintf("%*d", numW, i+1)) + " " + gutter + " " + shown
 	}
 	header := style.Plain.Render(homeRelative(h.Path)) + "   " + style.Subtle.Render(moshiCount(mentions))
+	if masked {
+		header += "   " + style.Muted.Render("secrets hidden · e to edit")
+	}
 	return append([]string{header}, rows...)
 }
 
