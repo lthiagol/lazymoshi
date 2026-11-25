@@ -11,12 +11,13 @@ import (
 // defaultReadTimeout bounds each read when Client.Timeout is zero.
 const defaultReadTimeout = 15 * time.Second
 
-// Client makes typed reads of moshi-hook. It keeps no cache: each call runs
-// its command.
+// Client makes typed reads and writes of moshi-hook. It keeps no cache: each
+// call runs its command.
 type Client struct {
-	Moshi   Runner        // runs moshi-hook
-	Brew    Runner        // runs brew, for DaemonManager
-	Timeout time.Duration // per read; zero means 15s
+	Moshi        Runner        // runs moshi-hook
+	Brew         Runner        // runs brew, for DaemonManager and the daemon restart
+	Timeout      time.Duration // per read; zero means 15s
+	WriteTimeout time.Duration // per write; zero means 5m
 }
 
 // NewClient returns a Client that runs moshi-hook at bin and brew from PATH.
