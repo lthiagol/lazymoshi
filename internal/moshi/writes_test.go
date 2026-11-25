@@ -62,6 +62,12 @@ func TestWritesRunExactArgs(t *testing.T) {
 		{"Pair", func(c *moshi.Client) (moshi.WriteResult, error) {
 			return c.Pair("tok-123")
 		}, []string{"pair", "--token", "tok-123"}},
+		{"ServiceInstall", func(c *moshi.Client) (moshi.WriteResult, error) {
+			return c.ServiceInstall()
+		}, []string{"service", "install"}},
+		{"ServiceUninstall", func(c *moshi.Client) (moshi.WriteResult, error) {
+			return c.ServiceUninstall()
+		}, []string{"service", "uninstall"}},
 		{"Unpair", func(c *moshi.Client) (moshi.WriteResult, error) {
 			return c.Unpair()
 		}, []string{"unpair"}},

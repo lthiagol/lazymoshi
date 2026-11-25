@@ -52,7 +52,7 @@ func TestReadBatchRowWaitsForEveryReadThenMarksDone(t *testing.T) {
 
 	next, cmd := m.Update(startReadsMsg{})
 	pending := next.(Model)
-	if got := logLines(pending); !strings.Contains(got, "refresh · 9 reads") {
+	if got := logLines(pending); !strings.Contains(got, "refresh · 10 reads") {
 		t.Fatalf("Log lacks the refresh batch's row once fired:\n%s", got)
 	}
 	if got := logLines(pending); strings.Contains(got, "✔") || strings.Contains(got, "✗") {
@@ -63,7 +63,7 @@ func TestReadBatchRowWaitsForEveryReadThenMarksDone(t *testing.T) {
 	}
 
 	landed := run(pending, cmd).(Model)
-	if got := logLines(landed); !strings.Contains(got, "✔ refresh · 9 reads") {
+	if got := logLines(landed); !strings.Contains(got, "✔ refresh · 10 reads") {
 		t.Errorf("landed batch is not marked ✔:\n%s", got)
 	}
 	if landed.ticking {
@@ -75,7 +75,7 @@ func TestInitShowsOneBatchRow(t *testing.T) {
 	c, _ := fixtureClient(t)
 	got := logLines(model(t, c))
 
-	if n := strings.Count(got, "refresh · 9 reads"); n != 1 {
+	if n := strings.Count(got, "refresh · 10 reads"); n != 1 {
 		t.Errorf("Init logs %d refresh rows, want 1:\n%s", n, got)
 	}
 	if strings.Contains(got, "moshi-hook status --json") {
@@ -147,7 +147,7 @@ func TestFailedWriteAndItsRefreshFitTheDefaultLogPane(t *testing.T) {
 	cmd := m.enqueue(writeTask(c, "set auto-update ask", "auto-update", "ask"))
 	pane := logPane(t, view(run(m, cmd)))
 
-	for _, want := range []string{"✗ moshi-hook set auto-update ask", "out-two", "out-three", "out-four", "✔ refresh · 9 reads"} {
+	for _, want := range []string{"✗ moshi-hook set auto-update ask", "out-two", "out-three", "out-four", "✔ refresh · 10 reads"} {
 		if !strings.Contains(pane, want) {
 			t.Errorf("Log pane at 120x40 lacks %q:\n%s", want, pane)
 		}
@@ -237,8 +237,8 @@ func TestCompletedWriteReRunsEveryRead(t *testing.T) {
 	cmd := m.enqueue(writeTask(c, "set auto-update ask", "auto-update", "ask"))
 	run(m, cmd)
 
-	if got := len(f.Calls()) - before; got != 10 {
-		t.Errorf("a write ran %d commands, want 10: the write and the 9 reads", got)
+	if got := len(f.Calls()) - before; got != 11 {
+		t.Errorf("a write ran %d commands, want 11: the write and the 10 reads", got)
 	}
 }
 

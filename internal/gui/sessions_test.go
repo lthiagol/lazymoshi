@@ -159,8 +159,8 @@ func TestOpenDoneRereadsEveryPanel(t *testing.T) {
 	before := len(f.Calls())
 
 	send(m, openDoneMsg{dir: "/home/devel/coding/lazymoshi"})
-	if got := len(f.Calls()) - before; got != 9 {
-		t.Errorf("moshi exiting ran %d reads, want 9", got)
+	if got := len(f.Calls()) - before; got != 10 {
+		t.Errorf("moshi exiting ran %d reads, want 10", got)
 	}
 }
 

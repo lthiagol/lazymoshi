@@ -436,6 +436,35 @@ func TestParseBrewServices(t *testing.T) {
 	}
 }
 
+func TestParseBrewServicesLines(t *testing.T) {
+	svc, err := parseBrewServices(fixture(t, "brew-services-info.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		"status: started",
+		"pid: 841",
+		"unit: sh.brew.moshi-hook",
+		"file: /home/devel/.config/systemd/user/sh.brew.moshi-hook.service",
+		"log: /home/linuxbrew/.linuxbrew/var/log/moshi-hook.log",
+		"command: /home/linuxbrew/.linuxbrew/opt/moshi-hook/bin/moshi-hook serve",
+	}
+	if got := svc.lines(); !reflect.DeepEqual(got, want) {
+		t.Errorf("lines = %q\nwant %q", got, want)
+	}
+}
+
+func TestParseBrewServicesLinesSkipEmptyAndNull(t *testing.T) {
+	svc, err := parseBrewServices([]byte(`[{"registered":true,"loaded":false,"status":"","pid":null,"service_name":"sh.brew.moshi-hook","file":null,"log_path":"/var/log/m.log","command":""}]`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"unit: sh.brew.moshi-hook", "log: /var/log/m.log"}
+	if got := svc.lines(); !reflect.DeepEqual(got, want) {
+		t.Errorf("lines = %q, want %q", got, want)
+	}
+}
+
 func TestParseBrewServicesMalformed(t *testing.T) {
 	for name, in := range map[string]string{
 		"empty":   "",

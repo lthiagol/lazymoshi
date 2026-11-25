@@ -450,3 +450,205 @@ func (n noteClose) Close() error {
 	n.onClose()
 	return n.ReadCloser.Close()
 }
+
+// setManager makes the fake runner say what runs the daemon. "brew" keeps the
+// fixtures, where brew runs the service. "none" has brew and `service status`
+// report no service. "moshi" has `service status` exit 0. "unreadable" fails
+// both reads, so the manager is not known.
+func setManager(t *testing.T, f *moshitest.FakeRunner, kind string) {
+	t.Helper()
+	switch kind {
+	case "brew":
+	case "none":
+		f.SetRunErr("services info moshi-hook --json", errTest(`exec: "brew": executable file not found`))
+		out, err := moshitest.LoadFixture("service-status.txt")
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.SetRun("service status", moshi.Result{Stdout: out, ExitCode: 1})
+	case "moshi":
+		f.SetRunErr("services info moshi-hook --json", errTest(`exec: "brew": executable file not found`))
+		f.SetRun("service status", moshi.Result{Stdout: []byte("moshi-hook service: running\n")})
+	case "unreadable":
+		f.SetRunErr("services info moshi-hook --json", errTest("no brew"))
+		f.SetRunErr("service status", errTest("moshi-hook missing"))
+	default:
+		t.Fatalf("setManager: unknown manager %q", kind)
+	}
+}
+
+func TestServiceTabShowsTheServiceAndTheHintForItsManager(t *testing.T) {
+	cases := []struct {
+		kind string
+		want []string
+	}{
+		{"brew", []string{"manager: brew services (sh.brew.moshi-hook)", "status: started", "pid: 841", "unit: sh.brew.moshi-hook", "managed by brew services · r restart"}},
+		{"none", []string{"manager: none — restart by hand", "Unit moshi-hook.service could not be found.", "i install the service (runs it in the background)"}},
+		{"moshi", []string{"manager: moshi-hook service", "moshi-hook service: running", "r restart · u uninstall the service"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.kind, func(t *testing.T) {
+			c, f := hostClient(t)
+			setManager(t, f, tc.kind)
+			v := view(hostTab(t, c, hostService))
+			for _, w := range tc.want {
+				if !strings.Contains(v, w) {
+					t.Errorf("Service tab lacks %q:\n%s", w, v)
+				}
+			}
+		})
+	}
+}
+
+func TestServiceTabShowsLoadingNoteWhileServiceIsUnread(t *testing.T) {
+	c, f := hostClient(t)
+	setManager(t, f, "unreadable")
+	v := view(hostTab(t, c, hostService))
+	if !strings.Contains(v, "✗ moshi-hook missing") {
+		t.Errorf("Service tab does not show the service read's error:\n%s", v)
+	}
+	if strings.Contains(v, "r restart · u uninstall") || strings.Contains(v, "install the service (runs") {
+		t.Errorf("Service tab shows a hint with no manager read:\n%s", v)
+	}
+}
+
+func TestServiceKeysAnswerOnlyForTheManager(t *testing.T) {
+	cases := []struct {
+		kind     string
+		key      string
+		question string // the confirm the key opens; "" when it opens none
+	}{
+		{"brew", "i", ""},
+		{"brew", "u", ""},
+		{"none", "i", "Install the moshi-hook background service?"},
+		{"none", "u", ""},
+		{"moshi", "i", ""},
+		{"moshi", "u", "Uninstall the moshi-hook service?"}, // the box wraps the rest
+		{"unreadable", "i", ""},
+		{"unreadable", "u", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.kind+" "+tc.key, func(t *testing.T) {
+			c, f := hostClient(t)
+			setManager(t, f, tc.kind)
+			m := hostTab(t, c, hostService)
+			before := len(f.Calls())
+
+			m = press(m, tc.key).(Model)
+			if tc.question == "" {
+				if m.dlg.kind != noDialog {
+					t.Errorf("%q opened a confirm on %s:\n%s", tc.key, tc.kind, view(m))
+				}
+			} else if !strings.Contains(view(m), tc.question) {
+				t.Errorf("%q did not ask %q:\n%s", tc.key, tc.question, view(m))
+			}
+			for _, call := range f.Calls()[before:] {
+				if strings.Contains(strings.Join(call, " "), "service install") || strings.Contains(strings.Join(call, " "), "service uninstall") {
+					t.Errorf("%q ran %q without a confirm", tc.key, call)
+				}
+			}
+		})
+	}
+}
+
+func TestServiceInstallRunsAfterItsConfirmAndRefreshesTheManager(t *testing.T) {
+	c, f := hostClient(t)
+	setManager(t, f, "none")
+	f.SetRun("service install", moshi.Result{Stdout: []byte("installed\n")})
+	m := hostTab(t, c, hostService)
+
+	m = pressKeys(m, "i", "n").(Model)
+	if n := callCount(f, "service install"); n != 0 {
+		t.Fatalf("cancelled install ran service install %d times", n)
+	}
+	m = press(m, "i").(Model)
+	if !strings.Contains(view(m), "Install the moshi-hook background service?") {
+		t.Fatalf("i did not ask to install:\n%s", view(m))
+	}
+
+	setManager(t, f, "moshi") // what the daemon reads once installed
+	m = press(m, "y").(Model)
+	if n := callCount(f, "service install"); n != 1 {
+		t.Errorf("yes ran service install %d times, want 1", n)
+	}
+	if got := logLines(m); !strings.Contains(got, "moshi-hook service install") {
+		t.Errorf("Log lacks the install command:\n%s", got)
+	}
+	if v := view(m); !strings.Contains(v, "r restart · u uninstall the service") {
+		t.Errorf("Service tab did not refresh to the installed manager:\n%s", v)
+	}
+}
+
+func TestServiceUninstallRunsAfterItsConfirmAndRefreshesTheManager(t *testing.T) {
+	c, f := hostClient(t)
+	setManager(t, f, "moshi")
+	f.SetRun("service uninstall", moshi.Result{Stdout: []byte("uninstalled\n")})
+	m := hostTab(t, c, hostService)
+
+	m = pressKeys(m, "u", "n").(Model)
+	if n := callCount(f, "service uninstall"); n != 0 {
+		t.Fatalf("cancelled uninstall ran service uninstall %d times", n)
+	}
+	m = press(m, "u").(Model)
+	if !strings.Contains(view(m), "Uninstall the moshi-hook service?") {
+		t.Fatalf("u did not ask to uninstall:\n%s", view(m))
+	}
+
+	setManager(t, f, "none") // what the daemon reads once uninstalled
+	m = press(m, "y").(Model)
+	if n := callCount(f, "service uninstall"); n != 1 {
+		t.Errorf("yes ran service uninstall %d times, want 1", n)
+	}
+	if v := view(m); !strings.Contains(v, "i install the service (runs it in the background)") {
+		t.Errorf("Service tab did not refresh to no manager:\n%s", v)
+	}
+}
+
+func TestServiceFooterShowsOnlyTheKeysThatApply(t *testing.T) {
+	cases := []struct {
+		kind        string
+		wantInstall bool
+		wantUninst  bool
+	}{
+		{"brew", false, false},
+		{"none", true, false},
+		{"moshi", false, true},
+		{"unreadable", false, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.kind, func(t *testing.T) {
+			c, f := hostClient(t)
+			setManager(t, f, tc.kind)
+			m := pressKeys(start(t, c, 160, 60), "]", "]").(Model)
+			footer := lastLine(view(m))
+			if !strings.Contains(footer, "r restart") {
+				t.Errorf("footer lacks the shared Host keys:\n%s", footer)
+			}
+			if got := strings.Contains(footer, "i install"); got != tc.wantInstall {
+				t.Errorf("footer shows i install = %v, want %v:\n%s", got, tc.wantInstall, footer)
+			}
+			if got := strings.Contains(footer, "u uninstall"); got != tc.wantUninst {
+				t.Errorf("footer shows u uninstall = %v, want %v:\n%s", got, tc.wantUninst, footer)
+			}
+		})
+	}
+}
+
+func TestServiceKeysAreNotShownOffTheServiceTab(t *testing.T) {
+	c, f := hostClient(t)
+	setManager(t, f, "none")
+	m := start(t, c, 160, 60)
+	if footer := lastLine(view(m)); strings.Contains(footer, "i install") {
+		t.Errorf("Status tab footer shows i install:\n%s", footer)
+	}
+	m = press(m, "]").(Model) // Update
+	if footer := lastLine(view(m)); strings.Contains(footer, "i install") {
+		t.Errorf("Update tab footer shows i install:\n%s", footer)
+	}
+	m = press(m, "[").(Model) // Status
+	m = press(m, "]").(Model)
+	m = press(m, "]").(Model) // Service
+	if footer := lastLine(view(m)); !strings.Contains(footer, "i install") {
+		t.Errorf("Service tab footer lacks i install:\n%s", footer)
+	}
+}

@@ -38,6 +38,18 @@ func (c *Client) Uninstall(targets []string, local bool) (WriteResult, error) {
 	return c.hookWrite("uninstall", targets, local)
 }
 
+// ServiceInstall runs `service install`, which installs the moshi-hook
+// service and starts it.
+func (c *Client) ServiceInstall() (WriteResult, error) {
+	return c.write(c.Moshi, "moshi-hook", "service", "install")
+}
+
+// ServiceUninstall runs `service uninstall`, which disables the moshi-hook
+// service and removes it. The daemon stops.
+func (c *Client) ServiceUninstall() (WriteResult, error) {
+	return c.write(c.Moshi, "moshi-hook", "service", "uninstall")
+}
+
 // Set runs `set key value`.
 func (c *Client) Set(key, value string) (WriteResult, error) {
 	if !nameRE.MatchString(key) {

@@ -248,6 +248,89 @@ func TestDaemonManagerMoshiRunErrorIsReturned(t *testing.T) {
 	}
 }
 
+func TestServiceInfoFromBrewWhenRegisteredAndLoaded(t *testing.T) {
+	c, moshiRun, brewRun := newTestClient(t)
+	fixtureOut(t, brewRun, "brew-services-info.json", "services info moshi-hook --json")
+
+	got, err := c.ServiceInfo()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Lines) == 0 || got.Lines[0] != "status: started" {
+		t.Errorf("Lines = %q, want the brew details", got.Lines)
+	}
+	if calls := moshiRun.Calls(); len(calls) != 0 {
+		t.Errorf("moshi-hook was run after brew matched: %q", calls)
+	}
+}
+
+func TestServiceInfoFromServiceStatusWhenBrewDoesNotManage(t *testing.T) {
+	cases := map[string]func(brew *moshitest.FakeRunner){
+		"brew missing": func(brew *moshitest.FakeRunner) {
+			brew.SetRunErr("services info moshi-hook --json", errors.New(`exec: "brew": executable file not found`))
+		},
+		"registered not loaded": func(brew *moshitest.FakeRunner) {
+			brew.SetRun("services info moshi-hook --json", moshi.Result{
+				Stdout: []byte(`[{"name":"moshi-hook","registered":true,"loaded":false,"status":"stopped"}]`),
+			})
+		},
+		"brew output unreadable": func(brew *moshitest.FakeRunner) {
+			brew.SetRun("services info moshi-hook --json", moshi.Result{Stdout: []byte("not json")})
+		},
+	}
+	for name, setBrew := range cases {
+		t.Run(name, func(t *testing.T) {
+			c, moshiRun, brewRun := newTestClient(t)
+			setBrew(brewRun)
+			moshiRun.SetRun("service status", moshi.Result{
+				Stdout: []byte("moshi-hook service: running\n\n  pid 4242  \n"),
+			})
+
+			got, err := c.ServiceInfo()
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := []string{"moshi-hook service: running", "pid 4242"}
+			if !reflect.DeepEqual(got.Lines, want) {
+				t.Errorf("Lines = %q, want %q", got.Lines, want)
+			}
+		})
+	}
+}
+
+func TestServiceInfoKeepsStatusTextWhenExitIsNonZero(t *testing.T) {
+	c, moshiRun, brewRun := newTestClient(t)
+	brewRun.SetRunErr("services info moshi-hook --json", errors.New("no brew"))
+	moshiRun.SetRun("service status", moshi.Result{
+		Stdout:   []byte("Unit moshi-hook.service could not be found.\n"),
+		Stderr:   []byte("systemctl --user status moshi-hook.service: exit status 4\n"),
+		ExitCode: 1,
+	})
+
+	got, err := c.ServiceInfo()
+	if err != nil {
+		t.Fatalf("non-zero exit is an error: %v", err)
+	}
+	want := []string{
+		"Unit moshi-hook.service could not be found.",
+		"systemctl --user status moshi-hook.service: exit status 4",
+	}
+	if !reflect.DeepEqual(got.Lines, want) {
+		t.Errorf("Lines = %q, want %q", got.Lines, want)
+	}
+}
+
+func TestServiceInfoRunErrorIsReturned(t *testing.T) {
+	c, moshiRun, brewRun := newTestClient(t)
+	brewRun.SetRunErr("services info moshi-hook --json", errors.New("no brew"))
+	want := errors.New("moshi-hook missing")
+	moshiRun.SetRunErr("service status", want)
+
+	if _, err := c.ServiceInfo(); !errors.Is(err, want) {
+		t.Errorf("err = %v, want %v", err, want)
+	}
+}
+
 func TestClientLogsFollowStreamsLogsDashF(t *testing.T) {
 	c, moshiRun, _ := newTestClient(t)
 	moshiRun.SetStream("logs -f", "first\nsecond\n")

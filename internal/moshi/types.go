@@ -142,6 +142,13 @@ type HostKey struct {
 	Raw string
 }
 
+// ServiceInfo is the daemon's service as its manager reports it. Lines are
+// "label: value" lines when brew runs the service, else the text `service
+// status` printed.
+type ServiceInfo struct {
+	Lines []string
+}
+
 // DaemonManager is what runs the moshi-hook daemon.
 type DaemonManager int
 

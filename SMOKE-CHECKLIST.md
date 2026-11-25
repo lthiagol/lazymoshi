@@ -29,6 +29,7 @@ Build: `make build` → `bin/lazymoshi`.
 - [ ] Status: daemon, installed version, pairing, E2EE and auto-update rows match `moshi-hook probe --json`, `status --json`, `e2ee status` and `set`
 - [ ] Update: installed and running versions match `moshi-hook version` (running comes from the doctor gateway check); a version drift shows `⚠`; auto-update matches `set`
 - [ ] Service: manager and running state match `moshi-hook service status` (or `brew services info moshi-hook`)
+- [ ] Service: the detail lines match `brew services info moshi-hook --json` (brew) or the `moshi-hook service status` text (otherwise); the hint line names only the keys that apply to the manager
 - [ ] E2EE: policy matches `moshi-hook e2ee status`
 - [ ] SSH keys: one line per key, matching `moshi-hook host list`
 - [ ] Logs: the tail matches `moshi-hook logs -n 200`; `f` follows and new lines arrive; `f` again stops; leaving the tab stops following
@@ -38,6 +39,8 @@ Build: `make build` → `bin/lazymoshi`.
 - [ ] `U` update: the confirm asks about the latest release; `n` runs nothing; `y` runs `moshi-hook update` **(changes the host)**
 - [ ] `v` update to version: asks for a version, then confirms; `n` at the confirm runs nothing **(changes the host)**
 - [ ] `r` restart daemon: confirm asks first; `n` runs nothing; `y` restarts the daemon **(changes the host)**
+- [ ] Service `i` install (only when the manager is none): confirm asks first; `n` runs nothing; `y` runs `moshi-hook service install` **(changes the host)**
+- [ ] Service `u` uninstall (only when the manager is moshi-hook service): confirm asks first; `n` runs nothing; `y` runs `moshi-hook service uninstall` and the daemon stops **(changes the host)**
 - [ ] `p` pair: asks for a token; the Log row shows `pair --token <token>` without the token **(changes the host)**
 - [ ] `P` unpair: confirm asks first; `n` runs nothing; `y` unpairs **(changes the host)**
 - [ ] E2EE `e` enable, `d` disable, `o` rotate: each confirm asks first; `n` runs nothing **(changes the host)** when `y`

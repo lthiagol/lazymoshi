@@ -16,3 +16,4 @@
 | U10 | README, polish, screenshot-free smoke checklist | done |
 | U11 | Mask secrets in the Agents Config file view | done |
 | U12 | ←/→ and h/l switch detail tabs | done |
+| U13 | Host › Service tab: service status, install, uninstall | done |

@@ -374,8 +374,8 @@ func TestRefreshFiresEveryRead(t *testing.T) {
 	before := len(f.Calls())
 
 	press(m, "R")
-	if got := len(f.Calls()) - before; got != 9 {
-		t.Errorf("R ran %d reads, want 9", got)
+	if got := len(f.Calls()) - before; got != 10 {
+		t.Errorf("R ran %d reads, want 10", got)
 	}
 }
 

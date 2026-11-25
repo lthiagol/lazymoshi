@@ -43,6 +43,7 @@ type Model struct {
 	cwd       result[[]moshi.CwdEntry]
 	e2ee      result[moshi.E2EE]
 	manager   result[moshi.DaemonManager]
+	service   result[moshi.ServiceInfo]
 	keys      result[[]moshi.HostKey]
 	keysAsked bool             // the SSH keys tab has been shown, so R and writes re-read the keys
 	tail      result[[]string] // the Logs tab's last lines, read when the tab is shown
@@ -116,6 +117,7 @@ func (m *Model) refresh() tea.Cmd {
 		}),
 		fetch(id, "e2ee status", c.E2EE),
 		fetch(id, "daemon manager", c.DaemonManager),
+		fetch(id, "service info", c.ServiceInfo),
 	}
 	if m.keysAsked {
 		reads = append(reads, fetch(id, "host list", c.HostKeys))
@@ -204,6 +206,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		m.e2ee = landed(msg)
 	case readDone[moshi.DaemonManager]:
 		m.manager = landed(msg)
+	case readDone[moshi.ServiceInfo]:
+		m.service = landed(msg)
 	case readDone[[]moshi.HostKey]:
 		m.keys = landed(msg)
 	case readDone[[]string]:

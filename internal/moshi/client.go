@@ -142,6 +142,22 @@ func (c *Client) DaemonManager() (DaemonManager, error) {
 	return DaemonNone, nil
 }
 
+// ServiceInfo reads the daemon's service. When brew reports the service
+// registered and loaded, Lines are its details from brew. Otherwise Lines are
+// the trimmed output of `moshi-hook service status`, whatever its exit code.
+func (c *Client) ServiceInfo() (ServiceInfo, error) {
+	if out, err := c.read(c.Brew, "services", "info", "moshi-hook", "--json"); err == nil {
+		if svc, err := parseBrewServices(out); err == nil && svc.registered && svc.loaded {
+			return ServiceInfo{Lines: svc.lines()}, nil
+		}
+	}
+	res, err := c.run(c.Moshi, "service", "status")
+	if err != nil {
+		return ServiceInfo{}, err
+	}
+	return ServiceInfo{Lines: nonBlankLines(append(append([]byte(nil), res.Stdout...), res.Stderr...))}, nil
+}
+
 // run runs args on r under the read timeout.
 func (c *Client) run(r Runner, args ...string) (Result, error) {
 	timeout := c.Timeout

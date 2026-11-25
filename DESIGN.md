@@ -45,6 +45,7 @@ type Runner interface {
 | `Version()` | `version` | `moshi-hook X.Y.Z` |
 | `Logs(n)` | `logs -n n` | first stdout/stderr line `# <path>` is a header, not a log line |
 | `DaemonManager()` | `brew services info moshi-hook --json`, then `moshi-hook service status` | → `brew` when brew reports it registered, `moshi` when `service status` exits 0, else `none` |
+| `ServiceInfo()` | `brew services info moshi-hook --json`, then `moshi-hook service status` | brew registered and loaded → `label: value` lines (status, pid, unit, file, log, command; empty fields skipped); else the trimmed output of `service status`, whatever its exit code |
 
 Hook status values seen: `stale`, `not_found`; anything else that is not those is treated as installed/ok (expect `ok`/`installed`). Doctor statuses: `ok`, `warn`, `fail`.
 
@@ -57,6 +58,8 @@ Hook status values seen: `stale`, `not_found`; anything else that is not those i
 | change setting | `set <key> <value>` | no |
 | update | `update` / `update --version vX` | yes |
 | restart daemon | brew: `brew services restart moshi-hook`; moshi: `service restart`; none: show hint | yes |
+| install service | `service install` (Service tab, only when manager is none) | yes |
+| uninstall service | `service uninstall` (Service tab, only when manager is moshi) | yes |
 | doctor fix N | fix text starting `moshi-hook ` → run those args; fix text mentioning "restart" + "daemon" → restart daemon; otherwise not runnable (shown as a hint) | no |
 | doctor fix all | `doctor -y` | yes |
 | e2ee | `e2ee enable` / `disable` / `rotate` | yes |
@@ -103,7 +106,7 @@ Global: `↑↓`/`jk` move · `ctrl+d`/`ctrl+u` (half page), `ctrl+e`/`ctrl+y` (
 
 | Panel | Keys |
 |---|---|
-| Host | `U` update · `v` update to version · `r` restart daemon · on E2EE tab `e` enable `d` disable `o` rotate · `p` pair · `P` unpair · on SSH keys tab `x` revoke · on Logs tab `f` follow on/off |
+| Host | `U` update · `v` update to version · `r` restart daemon · on Service tab `i` install `u` uninstall · on E2EE tab `e` enable `d` disable `o` rotate · `p` pair · `P` unpair · on SSH keys tab `x` revoke · on Logs tab `f` follow on/off |
 | Doctor | `f` run the selected feature's fixes · `F` `doctor -y` |
 | Agents | `i` install/repair · `I` install `--local` · `u` uninstall · `e` edit config file · `a` show all targets |
 | Settings | `space` toggle on/off or cycle enum · `enter` edit value |

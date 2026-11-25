@@ -141,7 +141,8 @@ func (m Model) hostUpdateBody() []string {
 	}
 }
 
-// hostServiceBody is the Service tab: the daemon's manager and its running state.
+// hostServiceBody is the Service tab: the daemon's manager and its running state,
+// the service's details, then the hint for the keys the manager takes.
 func (m Model) hostServiceBody() []string {
 	daemon := valueOf(m.probe, func(p moshi.Probe) string {
 		if p.Running {
@@ -149,10 +150,50 @@ func (m Model) hostServiceBody() []string {
 		}
 		return style.Muted.Render("○ stopped")
 	})
-	return []string{
+	lines := []string{
 		fieldLine("manager", valueOf(m.manager, managerText)),
 		fieldLine("daemon", daemon),
+		"",
 	}
+	if m.service.good() {
+		for _, l := range m.service.val.Lines {
+			lines = append(lines, style.Subtle.Render(l))
+		}
+	} else {
+		lines = append(lines, loadNote(m.service))
+	}
+	if m.manager.good() {
+		lines = append(lines, style.Muted.Render(serviceHint(m.manager.val)))
+	}
+	return lines
+}
+
+// serviceHint says which keys the Service tab takes for the manager that runs
+// the daemon.
+func serviceHint(mgr moshi.DaemonManager) string {
+	switch mgr {
+	case moshi.DaemonBrew:
+		return "managed by brew services · r restart"
+	case moshi.DaemonMoshiService:
+		return "r restart · u uninstall the service"
+	}
+	return "i install the service (runs it in the background)"
+}
+
+// serviceKeyHints are the Service tab's keys that the manager allows: i installs
+// a service nothing manages, u uninstalls the moshi-hook service. None when the
+// manager is not read yet or is brew.
+func (m Model) serviceKeyHints() []keyHint {
+	if !m.manager.good() {
+		return nil
+	}
+	switch m.manager.val {
+	case moshi.DaemonNone:
+		return []keyHint{{"i", "install"}}
+	case moshi.DaemonMoshiService:
+		return []keyHint{{"u", "uninstall"}}
+	}
+	return nil
 }
 
 // managerText names what runs the daemon, as the Service tab shows it.
@@ -236,6 +277,8 @@ func (m Model) hostKeyHints() []keyHint {
 		return append([]keyHint{{"e", "enable"}, {"d", "disable"}, {"o", "rotate"}}, shared...)
 	case hostSSH:
 		return append([]keyHint{{"x", "revoke"}}, shared...)
+	case hostService:
+		return append(m.serviceKeyHints(), shared...)
 	case hostLogs:
 		word := "follow"
 		if m.follow != nil {
@@ -296,6 +339,15 @@ func (m *Model) hostKey(key string) (tea.Cmd, bool) {
 				})
 				return nil
 			})
+			return nil, true
+		}
+	case hostService:
+		switch {
+		case key == "i" && m.manager.good() && m.manager.val == moshi.DaemonNone:
+			m.confirmWrite("Install the moshi-hook background service?", "service install", (*moshi.Client).ServiceInstall)
+			return nil, true
+		case key == "u" && m.manager.good() && m.manager.val == moshi.DaemonMoshiService:
+			m.confirmWrite("Uninstall the moshi-hook service? The daemon stops.", "service uninstall", (*moshi.Client).ServiceUninstall)
 			return nil, true
 		}
 	case hostLogs:
