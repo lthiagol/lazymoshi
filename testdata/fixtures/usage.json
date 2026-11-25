@@ -1,0 +1,119 @@
+[
+  {
+    "accountId": "claude:0a1b2c3d4e5f",
+    "accountLabel": "Max (u•••@e•••.io)",
+    "agent": "claude-code",
+    "hostName": "devbox",
+    "capturedAt": "2026-11-25T09:49:18.31100123-03:00",
+    "windows": [
+      {
+        "label": "5h",
+        "usedPercentage": 0,
+        "resetsAt": "2026-11-25T17:40:00Z"
+      },
+      {
+        "label": "7d",
+        "usedPercentage": 13,
+        "resetsAt": "2026-11-30T17:00:00Z"
+      },
+      {
+        "label": "Fable",
+        "usedPercentage": 0,
+        "resetsAt": "2026-11-30T17:00:00Z"
+      }
+    ],
+    "cost": {
+      "currency": "USD",
+      "windows": [
+        {
+          "label": "today",
+          "startsAt": "2026-11-25T00:00:00-03:00",
+          "endsAt": "2026-11-26T00:00:00-03:00",
+          "tokens": {
+            "input": 64,
+            "cacheRead": 1589668,
+            "cacheCreation": 151142,
+            "cacheCreation1h": 151142,
+            "cacheCreation5m": 0,
+            "output": 31508
+          },
+          "totalTokens": 1772382,
+          "pricingComplete": false,
+          "models": [
+            {
+              "model": "claude-haiku-5-5",
+              "tokens": {
+                "input": 4,
+                "cacheRead": 56428,
+                "cacheCreation": 37540,
+                "cacheCreation1h": 37540,
+                "cacheCreation5m": 0,
+                "output": 202
+              },
+              "totalTokens": 94174,
+              "pricingComplete": false
+            },
+            {
+              "model": "claude-opus-5-5",
+              "tokens": {
+                "input": 60,
+                "cacheRead": 1533240,
+                "cacheCreation": 113602,
+                "cacheCreation1h": 113602,
+                "cacheCreation5m": 0,
+                "output": 31306
+              },
+              "totalTokens": 1678208,
+              "estimatedCostUsd": 1.841824,
+              "pricingComplete": true
+            }
+          ]
+        },
+        {
+          "label": "7d",
+          "startsAt": "2026-11-19T00:00:00-03:00",
+          "endsAt": "2026-11-26T00:00:00-03:00",
+          "tokens": {
+            "input": 17116,
+            "cacheRead": 1222033459,
+            "cacheCreation": 31791478,
+            "cacheCreation1h": 30319731,
+            "cacheCreation5m": 1471747,
+            "output": 14281092
+          },
+          "totalTokens": 1268123145,
+          "pricingComplete": false,
+          "models": [
+            {
+              "model": "claude-haiku-5-5",
+              "tokens": {
+                "input": 6542,
+                "cacheRead": 415855612,
+                "cacheCreation": 18493337,
+                "cacheCreation1h": 17855018,
+                "cacheCreation5m": 638319,
+                "output": 10327529
+              },
+              "totalTokens": 444683020,
+              "pricingComplete": false
+            },
+            {
+              "model": "claude-opus-5-5",
+              "tokens": {
+                "input": 10574,
+                "cacheRead": 806177847,
+                "cacheCreation": 13298141,
+                "cacheCreation1h": 12464713,
+                "cacheCreation5m": 833428,
+                "output": 3953563
+              },
+              "totalTokens": 823440125,
+              "estimatedCostUsd": 344.2339694,
+              "pricingComplete": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

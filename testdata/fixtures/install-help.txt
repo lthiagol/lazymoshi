@@ -1,0 +1,13 @@
+Install agent hooks for supported AI CLIs
+
+Usage:
+  moshi-hook install [flags]
+
+Flags:
+  -h, --help             help for install
+      --local            install into the current project instead of globally (claude: .claude/settings.local.json, opencode: .opencode/plugins)
+      --target strings   subset of agents to install (claude,codex,opencode,gemini,antigravity,cursor,kimi,qwen,qoder,droid,copilot,amp,devin,grok,omp,pi,omo,jcode,goose,hermes); default: all
+
+Global Flags:
+      --base-url string   override Moshi API base URL
+  -v, --verbose           verbose (debug) logging

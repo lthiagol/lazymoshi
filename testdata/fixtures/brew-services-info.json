@@ -1,0 +1,23 @@
+[
+  {
+    "name": "moshi-hook",
+    "service_name": "sh.brew.moshi-hook",
+    "running": true,
+    "loaded": true,
+    "schedulable": false,
+    "pid": 841,
+    "exit_code": null,
+    "user": "devel",
+    "status": "started",
+    "file": "/home/devel/.config/systemd/user/sh.brew.moshi-hook.service",
+    "registered": true,
+    "loaded_file": "/home/devel/.config/systemd/user/sh.brew.moshi-hook.service; enabled",
+    "command": "/home/linuxbrew/.linuxbrew/opt/moshi-hook/bin/moshi-hook serve",
+    "working_dir": "/home/linuxbrew/.linuxbrew/var",
+    "root_dir": null,
+    "log_path": "/home/linuxbrew/.linuxbrew/var/log/moshi-hook.log",
+    "error_log_path": "/home/linuxbrew/.linuxbrew/var/log/moshi-hook.log",
+    "interval": null,
+    "cron": null
+  }
+]

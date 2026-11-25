@@ -1,0 +1,3 @@
+Unit moshi-hook.service could not be found.
+systemctl --user status moshi-hook.service --no-pager: exit status 4
+exit=1

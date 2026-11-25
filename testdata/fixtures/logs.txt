@@ -1,0 +1,20 @@
+time=2026-11-24T22:50:05.784-03:00 level=INFO msg="usage sync: server pull" enabled=true
+time=2026-11-24T22:50:05.784-03:00 level=INFO msg="ws bridge connected" hostId=host_0123456789abcdef0123456789abcdef
+time=2026-11-25T00:50:30.238-03:00 level=INFO msg="usage poller: synced" count=1 premiumAttached=true usageScope=license reason=license_active
+time=2026-11-25T02:25:38.253-03:00 level=INFO msg="usage sync: server pull" enabled=false
+time=2026-11-25T02:25:38.254-03:00 level=WARN msg="ws bridge dropped" err="failed to get reader: failed to read frame header: EOF" backoff=4.700808063s
+time=2026-11-25T02:25:44.244-03:00 level=INFO msg="usage sync: server pull" enabled=true
+time=2026-11-25T02:25:44.244-03:00 level=INFO msg="ws bridge connected" hostId=host_0123456789abcdef0123456789abcdef
+time=2026-11-25T04:30:35.516-03:00 level=INFO msg="usage poller: synced" count=1 premiumAttached=true usageScope=license reason=license_active
+time=2026-11-25T07:29:31.670-03:00 level=INFO msg="usage sync: server pull" enabled=false
+time=2026-11-25T07:29:31.670-03:00 level=WARN msg="ws bridge dropped" err="failed to get reader: failed to read frame header: EOF" backoff=3.368727352s
+time=2026-11-25T07:29:36.491-03:00 level=INFO msg="usage sync: server pull" enabled=true
+time=2026-11-25T07:29:36.491-03:00 level=INFO msg="ws bridge connected" hostId=host_0123456789abcdef0123456789abcdef
+time=2026-11-25T08:02:20.651-03:00 level=INFO msg="usage sync: server pull" enabled=false
+time=2026-11-25T08:02:20.652-03:00 level=WARN msg="ws bridge dropped" err="failed to get reader: failed to read frame header: EOF" backoff=3.052881627s
+time=2026-11-25T08:02:25.107-03:00 level=INFO msg="usage sync: server pull" enabled=true
+time=2026-11-25T08:02:25.107-03:00 level=INFO msg="ws bridge connected" hostId=host_0123456789abcdef0123456789abcdef
+time=2026-11-25T08:30:37.520-03:00 level=INFO msg="auto-update: installing new release" current=0.4.64 latest=v0.4.65
+time=2026-11-25T08:30:37.520-03:00 level=INFO msg="auto-update: waiting for pending approvals to clear"
+time=2026-11-25T09:20:11.317-03:00 level=INFO msg="usage poller: synced" count=1 premiumAttached=true usageScope=license reason=license_active
+time=2026-11-25T09:54:05.335-03:00 level=INFO msg="usage poller: synced" count=1 premiumAttached=true usageScope=license reason=license_active

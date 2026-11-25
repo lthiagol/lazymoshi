@@ -1,0 +1,24 @@
+allow-other-users             off      let other accounts on this machine connect to the gateway (off: only you, and root where macOS still shows its sockets)
+always-on-discovery           on       keep finding local servers and simulators with no phone attached
+git-background-fetch          off      fetch upstream every 5m so behind counts stay fresh (may trigger SSH/credential prompts)
+host-metrics                  on       let the Moshi app's Servers tab stream this machine's CPU, memory, network and top programs
+inline-visuals                on       teach Claude Code and Codex to show charts and diagrams inline in Moshi chats
+mata                          on       run mata so Moshi can stream and control simulators and emulators (macOS only)
+mata-mac-windows              off      let Moshi stream and control this Mac's app windows through mata, also while the Mac is locked (macOS only; needs Screen Recording and Accessibility for moshi-hook)
+mute-push                     off      mute completion and error notifications from this host's agents (approvals and notify/ask still notify)
+suppress-nested-agent-push    on       stop notifying for agents launched by another agent (hides their approvals too)
+suppress-push-while-unlocked  off      silence push notifications while this Mac is unlocked (macOS only)
+suppress-push-without-mux     on       silence push notifications for agents outside a multiplexer (nothing to open from the phone)
+usage-collection              on       call Claude, Codex and other agents' account APIs about once a minute with your signed-in credentials to show rate limits in Moshi
+scan-ports                    all      HTTP-probe only these loopback ports (all by default; none disables)
+tmux-sockets                  none     extra tmux -S sockets to offer (servers in tmux's socket dir are found automatically)
+rex-server                    default  the Rex server socket to use when REX_SERVER is unset (default: Rex.app's)
+files-exclude                 default  names or globs the Files browser never lists (gitignored files show muted)
+files-roots                   none     folders outside home the Files browser may also open (live agent session folders are allowed on their own)
+allowed-hosts                 none     extra hostnames browsers may use for the gateway and moshi-hook web (tunnels, LAN names)
+allowed-origins               none     extra browser origins (scheme://host:port) allowed to use the gateway, e.g. a local dev server
+auto-update                   auto     new releases: auto (install + restart when idle, default), ask (report them), or off
+osewa-port                    7322     the port Moshi's osewa server listens on (default 7322)
+proxy                         env      how to reach Moshi: env (HTTPS_PROXY, default), system (macOS proxy), off, or a proxy URL
+
+config: /home/devel/.config/moshi/config.toml
