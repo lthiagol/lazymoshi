@@ -14,6 +14,12 @@ import (
 // line is cut to the inner width, and rows past the inner height are dropped.
 // A focused box has the accent border and title.
 func box(title, count string, body []string, w, h int, focused bool) []string {
+	return boxFoot(title, count, "", body, w, h, focused)
+}
+
+// boxFoot is box with foot, a dim note, set in the bottom border at the left.
+// A foot too long for the border is cut. An empty foot draws a plain border.
+func boxFoot(title, count, foot string, body []string, w, h int, focused bool) []string {
 	if w < 4 || h < 2 {
 		rows := make([]string, max(0, h))
 		for i := range rows {
@@ -45,7 +51,13 @@ func box(title, count string, body []string, w, h int, focused bool) []string {
 		}
 		rows = append(rows, side+fitLine(line, inner)+side)
 	}
-	return append(rows, edge.Render("╰"+strings.Repeat("─", inner)+"╯"))
+	bottom := edge.Render("╰" + strings.Repeat("─", inner) + "╯")
+	if foot != "" && inner >= 5 {
+		foot = ansi.Truncate(foot, inner-4, "…")
+		dashes := inner - 3 - lipgloss.Width(foot)
+		bottom = edge.Render("╰─") + style.Muted.Render(" "+foot+" ") + edge.Render(strings.Repeat("─", dashes)+"╯")
+	}
+	return append(rows, bottom)
 }
 
 // fitLine cuts s to w cells and pads it to exactly w.

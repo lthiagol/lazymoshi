@@ -29,6 +29,9 @@ type Model struct {
 	tab     int            // the focused panel's active detail tab
 	showAll bool           // Agents lists every target, not only installed ones
 
+	detailOff int        // the detail body's first line shown, or detailBottom; see detailTop
+	shown     detailShow // what the detail pane showed at the last Update
+
 	status    result[moshi.Status]
 	doctor    result[moshi.Doctor]
 	probe     result[moshi.Probe]
@@ -91,8 +94,16 @@ func (m *Model) refresh() tea.Cmd {
 }
 
 // Update lands read results, write results and the spinner's ticks, and
-// handles keys and window size.
+// handles keys and window size. Then the detail pane's scroll is brought in
+// step with the screen it now shows.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	next, cmd := m.update(msg)
+	next.syncDetail()
+	return next, cmd
+}
+
+// update is Update's work before the detail pane's scroll is synced.
+func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 	if r, ok := msg.(readLanded); ok {
 		id, args, err := r.landedOn()
 		m.cmdLog.landRead(id, args, err)
@@ -162,9 +173,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // handleKey runs the keys. ctrl+c always quits. An open modal, the help
 // overlay and a filter being typed take the keys first; the rest are the global
-// keys: quit, refresh, panel focus, selection, detail tabs, filter, help, and
-// the Agents panel's show-all toggle.
-func (m Model) handleKey(key tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+// keys: quit, refresh, panel focus, selection, detail tabs, detail scroll,
+// filter, help, and the Agents panel's show-all toggle.
+func (m Model) handleKey(key tea.KeyPressMsg) (Model, tea.Cmd) {
 	if key.String() == "ctrl+c" {
 		cmd := m.quit()
 		return m, cmd
@@ -228,6 +239,14 @@ func (m Model) handleKey(key tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		cmd = m.cycleTab(-1)
 	case "]":
 		cmd = m.cycleTab(1)
+	case "ctrl+d":
+		m.scrollDetail(max(1, m.detailRoom()/2))
+	case "ctrl+u":
+		m.scrollDetail(-max(1, m.detailRoom()/2))
+	case "ctrl+e":
+		m.scrollDetail(1)
+	case "ctrl+y":
+		m.scrollDetail(-1)
 	case "a":
 		if m.focus == panelAgents {
 			m.toggleAgents()

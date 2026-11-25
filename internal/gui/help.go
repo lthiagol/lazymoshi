@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -12,7 +13,7 @@ import (
 // panel's keys.
 func (m Model) helpView() string {
 	lines := []string{style.AppName.Render("Keys"), "", style.Muted.Render("Global")}
-	lines = append(lines, keyRows(globalKeys)...)
+	lines = append(lines, keyRows(slices.Concat(globalKeys, scrollKeys))...)
 	lines = append(lines, "", style.Muted.Render(panelNames[m.focus]))
 	if own := m.panelKeyHints(); len(own) > 0 {
 		lines = append(lines, keyRows(own)...)

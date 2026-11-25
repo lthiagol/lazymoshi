@@ -9,7 +9,7 @@
 | U4b | Task queue, log pane, confirm/input modals, help overlay, filter | done |
 | U5 | Host panel + detail tabs (Status, Update, Service, E2EE, SSH keys, Logs follow) | done |
 | U6 | Doctor panel + detail + fixes | done |
-| U6s | Generic detail-pane scroll (ctrl+d/ctrl+u) | todo |
+| U6s | Generic detail-pane scroll (ctrl+d/ctrl+u) | done |
 | U7 | Agents panel + detail tabs + install/uninstall/local/edit | todo |
 | U8 | Settings panel + toggle/cycle/edit | todo |
 | U9 | Usage + Sessions panels | todo |

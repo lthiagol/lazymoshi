@@ -74,9 +74,9 @@ func (m Model) tabNames(p panelID) []string {
 	return names
 }
 
-// hostBody is the body of the active Host tab, at most room lines. Every Host
-// row shows the same tab.
-func (m Model) hostBody(room int) []string {
+// hostBody is the body of the active Host tab. Every Host row shows the same
+// tab.
+func (m Model) hostBody() []string {
 	switch m.tab {
 	case hostUpdate:
 		return m.hostUpdateBody()
@@ -87,7 +87,7 @@ func (m Model) hostBody(room int) []string {
 	case hostSSH:
 		return m.hostSSHBody()
 	case hostLogs:
-		return m.logsBody(room)
+		return m.logsBody()
 	}
 	return m.hostStatusBody()
 }
@@ -194,8 +194,8 @@ func (m Model) hostSSHBody() []string {
 }
 
 // logsBody is the Logs tab: the tail read when the tab was shown, then the lines
-// a follow streamed, keeping the newest room lines so the last is on the bottom.
-func (m Model) logsBody(room int) []string {
+// a follow streamed. The detail pane pins it to its newest line.
+func (m Model) logsBody() []string {
 	var lines []string
 	if m.tail.good() {
 		lines = append(lines, m.tail.val...)
@@ -203,7 +203,6 @@ func (m Model) logsBody(room int) []string {
 		lines = append(lines, loadNote(m.tail))
 	}
 	lines = append(lines, m.streamed...)
-	lines = tail(lines, max(0, room))
 	for i := range lines {
 		lines[i] = style.Subtle.Render(lines[i])
 	}
