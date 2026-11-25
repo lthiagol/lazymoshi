@@ -168,6 +168,9 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 	case openDoneMsg:
 		cmd := m.openDone(msg)
 		return m, cmd
+	case editPeekMsg:
+		cmd := m.editPeeked(msg)
+		return m, cmd
 	case editDoneMsg:
 		cmd := m.editDone(msg)
 		return m, cmd

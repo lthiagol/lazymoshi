@@ -17,3 +17,4 @@
 | U11 | Mask secrets in the Agents Config file view | done |
 | U12 | ←/→ and h/l switch detail tabs | done |
 | U13 | Host › Service tab: service status, install, uninstall | done |
+| U14 | Agents: mark moshi-generated config files, confirm before editing | done |
