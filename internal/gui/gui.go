@@ -4,9 +4,13 @@ package gui
 
 import (
 	"slices"
+	"strconv"
 
+	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/lthiagol/lazymoshi/internal/gui/style"
+	"github.com/lthiagol/lazymoshi/internal/gui/task"
 	"github.com/lthiagol/lazymoshi/internal/moshi"
 )
 
@@ -33,40 +37,79 @@ type Model struct {
 	usage    result[[]moshi.UsageSnapshot]
 	cwd      result[[]moshi.CwdEntry]
 	e2ee     result[moshi.E2EE]
+
+	tasks   task.Manager // the write queue
+	cmdLog  commandLog   // the Log pane's rows
+	spin    spinner.Model
+	ticking bool   // the spinner's tick loop is running
+	dlg     dialog // the open confirm or input modal, if any
+	help    bool   // the help overlay is open
+	filters [numPanels]panelFilter
 }
 
 // New returns the program model. It reads moshi-hook through c.
 func New(c *moshi.Client) tea.Model {
-	return Model{client: c}
+	spin := spinner.New(spinner.WithSpinner(spinner.MiniDot), spinner.WithStyle(style.Accent))
+	return Model{client: c, spin: spin}
 }
 
-// Init starts every read.
+// Init asks Update to start every read. Update starts them, so their Log rows
+// stay in the model Update keeps.
 func (m Model) Init() tea.Cmd {
-	return m.refresh()
+	return func() tea.Msg { return startReadsMsg{} }
 }
 
-// refresh fires every read at once. Each one lands as a readDone message.
-func (m Model) refresh() tea.Cmd {
+// refresh fires every read at once, as one batch on a single Log row. Each read
+// lands as a readDone message.
+func (m *Model) refresh() tea.Cmd {
 	c := m.client
-	return tea.Batch(
-		fetch(c.Status),
-		fetch(c.Doctor),
-		fetch(c.Probe),
-		fetch(c.Version),
-		fetch(c.Settings),
-		fetch(c.Usage),
-		fetch(func() ([]moshi.CwdEntry, error) { return c.CwdList(cwdLimit) }),
-		fetch(c.E2EE),
-	)
+	id := m.cmdLog.addBatch("refresh")
+	reads := []tea.Cmd{
+		fetch(id, "status --json", c.Status),
+		fetch(id, "doctor --json", c.Doctor),
+		fetch(id, "probe --json", c.Probe),
+		fetch(id, "version", c.Version),
+		fetch(id, "set", c.Settings),
+		fetch(id, "usage", c.Usage),
+		fetch(id, "cwd-list --json --limit "+strconv.Itoa(cwdLimit), func() ([]moshi.CwdEntry, error) {
+			return c.CwdList(cwdLimit)
+		}),
+		fetch(id, "e2ee status", c.E2EE),
+	}
+	m.cmdLog.expect(id, len(reads))
+	return tea.Batch(append(reads, m.spinStart())...)
 }
 
-// Update lands read results and handles keys and window size.
+// Update lands read results, write results and the spinner's ticks, and
+// handles keys and window size.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if r, ok := msg.(readLanded); ok {
+		id, args, err := r.landedOn()
+		m.cmdLog.landRead(id, args, err)
+	}
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 	case tea.KeyPressMsg:
 		return m.handleKey(msg)
+	case startReadsMsg:
+		cmd := m.refresh()
+		return m, cmd
+	case taskDoneMsg:
+		m.finishTask(msg)
+		reads := m.refresh()
+		next := m.startNext()
+		return m, tea.Batch(reads, next)
+	case spinner.TickMsg:
+		var cmd tea.Cmd
+		m.spin, cmd = m.spin.Update(msg)
+		if !m.busy() {
+			// The spinner stops when no write runs and no read is pending; the
+			// next write or refresh starts it again.
+			m.ticking = false
+			cmd = nil
+		}
+		return m, cmd
 	case readDone[moshi.Status]:
 		m.status = landed(msg)
 	case readDone[moshi.Doctor]:
@@ -83,19 +126,52 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.cwd = landed(msg)
 	case readDone[moshi.E2EE]:
 		m.e2ee = landed(msg)
+	default:
+		// Other messages, such as a paste, go to the input field when one is open.
+		if m.dlg.kind == inputDialog {
+			m.dlg.field, _ = m.dlg.field.Update(msg)
+		}
 	}
 	return m, nil
 }
 
-// handleKey runs the global keys: quit, refresh, panel focus, selection, detail
-// tabs, and the Agents panel's show-all toggle.
+// handleKey runs the keys. ctrl+c always quits. An open modal, the help
+// overlay and a filter being typed take the keys first; the rest are the global
+// keys: quit, refresh, panel focus, selection, detail tabs, filter, help, and
+// the Agents panel's show-all toggle.
 func (m Model) handleKey(key tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	if key.String() == "ctrl+c" {
+		return m, tea.Quit
+	}
+	switch {
+	case m.dlg.kind != noDialog:
+		cmd := m.dialogKey(key)
+		return m, cmd
+	case m.help:
+		if s := key.String(); s == "esc" || s == "?" {
+			m.help = false
+		}
+		return m, nil
+	case m.filters[m.focus].editing:
+		m.filterKey(key)
+		return m, nil
+	}
+
 	switch key.String() {
-	case "q", "ctrl+c":
+	case "q":
 		return m, tea.Quit
 	case "R":
 		cmd := m.refresh()
 		return m, cmd
+	case "/":
+		m.filters[m.focus].editing = true
+	case "?":
+		m.help = true
+	case "esc":
+		if m.filters[m.focus].active() {
+			m.filters[m.focus] = panelFilter{}
+			m.cursor[m.focus] = 0
+		}
 	case "tab":
 		m.focusPanel((m.focus + 1) % numPanels)
 	case "shift+tab":

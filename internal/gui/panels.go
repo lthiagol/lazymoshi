@@ -79,8 +79,14 @@ func (c panelContent) placeholder() string {
 	return style.Muted.Render("none")
 }
 
-// content is what panel p shows, read from the model's landed data.
+// content is what panel p shows: its rows, narrowed by the panel's filter.
 func (m Model) content(p panelID) panelContent {
+	return m.applyFilter(p, m.listContent(p))
+}
+
+// listContent is what panel p lists, read from the model's landed data, before
+// any filter.
+func (m Model) listContent(p panelID) panelContent {
 	switch p {
 	case panelHost:
 		return m.hostContent()

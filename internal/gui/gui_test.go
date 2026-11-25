@@ -72,8 +72,8 @@ func run(m tea.Model, cmd tea.Cmd) tea.Model {
 	return run(next, c)
 }
 
-// press sends the key named by s: "tab", "shift+tab", "ctrl+c", or a single
-// character.
+// press sends the key named by s: "tab", "shift+tab", "esc", "enter",
+// "backspace", "ctrl+c", or a single character.
 func press(m tea.Model, s string) tea.Model {
 	var key tea.KeyPressMsg
 	switch s {
@@ -81,6 +81,12 @@ func press(m tea.Model, s string) tea.Model {
 		key = tea.KeyPressMsg{Code: tea.KeyTab}
 	case "shift+tab":
 		key = tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift}
+	case "esc":
+		key = tea.KeyPressMsg{Code: tea.KeyEscape}
+	case "enter":
+		key = tea.KeyPressMsg{Code: tea.KeyEnter}
+	case "backspace":
+		key = tea.KeyPressMsg{Code: tea.KeyBackspace}
 	case "ctrl+c":
 		key = tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
 	default:

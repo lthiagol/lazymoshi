@@ -6,12 +6,36 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/lthiagol/lazymoshi/internal/gui/style"
+	"github.com/lthiagol/lazymoshi/internal/moshi"
 )
 
-// readDone is a finished read, sent back to Update.
+// readDone is a finished read, sent back to Update. id is the Log row the read
+// belongs to, and args is the read's command line.
 type readDone[T any] struct {
-	val T
-	err error
+	id   int
+	args string
+	val  T
+	err  error
+}
+
+// readLanded is a readDone of any type, as Update sees it before the switch.
+type readLanded interface {
+	landedOn() (id int, args string, err error)
+}
+
+func (d readDone[T]) landedOn() (int, string, error) {
+	return d.id, d.args, d.err
+}
+
+// startReadsMsg asks Update to fire every read. Init sends it, so the reads'
+// Log rows are added to the model Update keeps.
+type startReadsMsg struct{}
+
+// taskDoneMsg is a finished write. id is its Log row.
+type taskDoneMsg struct {
+	id     int
+	result moshi.WriteResult
+	err    error
 }
 
 // result is the latest outcome of one read. ok is false until the first read
@@ -27,11 +51,12 @@ func (r result[T]) good() bool {
 	return r.ok && r.err == nil
 }
 
-// fetch returns a command that runs read and sends its result as a readDone.
-func fetch[T any](read func() (T, error)) tea.Cmd {
+// fetch returns a command that runs read, the read of args, and sends its
+// result as a readDone for the Log row id.
+func fetch[T any](id int, args string, read func() (T, error)) tea.Cmd {
 	return func() tea.Msg {
 		val, err := read()
-		return readDone[T]{val: val, err: err}
+		return readDone[T]{id: id, args: args, val: val, err: err}
 	}
 }
 

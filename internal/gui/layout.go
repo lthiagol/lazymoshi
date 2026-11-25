@@ -44,7 +44,11 @@ func (m Model) render() string {
 		lines = append(lines, left[i]+right[i])
 	}
 	lines = append(lines, m.renderFooter())
-	return strings.Join(lines, "\n")
+	screen := strings.Join(lines, "\n")
+	if box := m.overlayBox(); box != "" {
+		screen = overlay(screen, box, m.width, m.height)
+	}
+	return screen
 }
 
 // leftWidth is the panel column's width: 38% of the screen, never under
@@ -129,12 +133,12 @@ func (m Model) renderPanel(p panelID, c panelContent, w, h int) []string {
 	if inner := h - 2; sel >= inner {
 		start = sel - inner + 1
 	}
-	title := fmt.Sprintf("%d %s", int(p)+1, panelNames[p])
+	title := fmt.Sprintf("%d %s", int(p)+1, panelNames[p]) + m.filterTitle(p)
 	return box(title, c.count, rows[start:], w, h, focused)
 }
 
 // renderRight stacks the detail pane above the log pane, in h rows.
 func (m Model) renderRight(w, h int) []string {
 	lines := m.renderDetail(m.content(m.focus), w, h-logRows)
-	return append(lines, box("Log", "", nil, w, logRows, false)...)
+	return append(lines, m.renderLog(w, logRows)...)
 }
