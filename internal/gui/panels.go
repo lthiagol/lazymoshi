@@ -287,7 +287,8 @@ func (m Model) agentsContent() panelContent {
 	return c
 }
 
-// agentItem is one agent's hook: its icon, target and status word.
+// agentItem is one agent's hook: its icon, target and status word. Its detail
+// is the active Agents tab, not fields.
 func agentItem(h moshi.Hook) item {
 	icon := style.Muted.Render("·")
 	switch {
@@ -300,22 +301,10 @@ func agentItem(h moshi.Hook) item {
 	if !h.Installed() {
 		word = "not installed"
 	}
-	path := h.Path
-	if path == "" {
-		path = "—"
+	return item{
+		name: h.Target,
+		text: icon + " " + style.Plain.Render(padRight(h.Target, agentLabelW)) + style.Subtle.Render(word),
 	}
-	it := item{
-		name:   h.Target,
-		text:   icon + " " + style.Plain.Render(padRight(h.Target, agentLabelW)) + style.Subtle.Render(word),
-		fields: []field{{"status", h.Status}, {"path", path}},
-	}
-	for _, miss := range h.Missing {
-		it.fields = append(it.fields, field{"missing", miss})
-	}
-	if h.Command != "" {
-		it.fields = append(it.fields, field{"command", h.Command})
-	}
-	return it
 }
 
 // settingsContent is the Settings panel: each setting's key and value.

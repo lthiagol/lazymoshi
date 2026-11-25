@@ -3,6 +3,7 @@
 package gui
 
 import (
+	"os/exec"
 	"slices"
 	"strconv"
 
@@ -46,6 +47,12 @@ type Model struct {
 	tail      result[[]string] // the Logs tab's last lines, read when the tab is shown
 	streamed  []string         // lines a follow has streamed in, newest last
 	follow    *logFollow       // the running logs -f, or nil
+	config    configFile       // the Agents Config file tab's file and its read
+
+	// readFile reads a hook's config file, and editor builds the command that
+	// edits one. Tests replace them; New sets the real ones.
+	readFile func(path string) ([]byte, error)
+	editor   func(path string) *exec.Cmd
 
 	tasks   task.Manager // the write queue
 	cmdLog  commandLog   // the Log pane's rows
@@ -59,7 +66,7 @@ type Model struct {
 // New returns the program model. It reads moshi-hook through c.
 func New(c *moshi.Client) tea.Model {
 	spin := spinner.New(spinner.WithSpinner(spinner.MiniDot), spinner.WithStyle(style.Accent))
-	return Model{client: c, spin: spin}
+	return Model{client: c, spin: spin, readFile: readHookFile, editor: editorCmd}
 }
 
 // Init asks Update to start every read. Update starts them, so their Log rows
@@ -72,6 +79,9 @@ func (m Model) Init() tea.Cmd {
 // lands as a readDone message.
 func (m *Model) refresh() tea.Cmd {
 	c := m.client
+	// The Config file tab re-reads its file: the write or edit that led here may
+	// have changed it. syncConfig starts the read.
+	m.config = configFile{}
 	id := m.cmdLog.addBatch("refresh")
 	reads := []tea.Cmd{
 		fetch(id, "status --json", c.Status),
@@ -95,10 +105,15 @@ func (m *Model) refresh() tea.Cmd {
 
 // Update lands read results, write results and the spinner's ticks, and
 // handles keys and window size. Then the detail pane's scroll is brought in
-// step with the screen it now shows.
+// step with the screen it now shows, and the Config file tab's read with its
+// agent.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	next, cmd := m.update(msg)
 	next.syncDetail()
+	readFile := next.syncConfig()
+	if readFile != nil {
+		cmd = tea.Batch(cmd, readFile)
+	}
 	return next, cmd
 }
 
@@ -124,6 +139,11 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m, cmd
 	case startReadsMsg:
 		cmd := m.refresh()
+		return m, cmd
+	case configReadMsg:
+		m.config.land(msg)
+	case editDoneMsg:
+		cmd := m.editDone(msg)
 		return m, cmd
 	case taskDoneMsg:
 		m.finishTask(msg)
@@ -202,6 +222,11 @@ func (m Model) handleKey(key tea.KeyPressMsg) (Model, tea.Cmd) {
 	if m.focus == panelDoctor {
 		if doctorCmd, ok := m.doctorKey(key.String()); ok {
 			return m, doctorCmd
+		}
+	}
+	if m.focus == panelAgents {
+		if agentCmd, ok := m.agentsKey(key.String()); ok {
+			return m, agentCmd
 		}
 	}
 

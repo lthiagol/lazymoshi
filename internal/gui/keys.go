@@ -41,6 +41,8 @@ func (m Model) panelKeyHints() []keyHint {
 		return m.hostKeyHints()
 	case panelDoctor:
 		return m.doctorKeyHints()
+	case panelAgents:
+		return agentsKeyHints()
 	}
 	return panelKeys[m.focus]
 }

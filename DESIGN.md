@@ -52,7 +52,7 @@ Hook status values seen: `stale`, `not_found`; anything else that is not those i
 
 | Action | Command | Confirm? |
 |---|---|---|
-| install hook | `install --target X` (`--local` for project scope, run in the TUI's cwd) | no |
+| install hook | `install --target X` (`--local` for project scope, run in the TUI's cwd) | global: no · local: yes |
 | uninstall hook | `uninstall --target X [--local]` | yes |
 | change setting | `set <key> <value>` | no |
 | update | `update` / `update --version vX` | yes |
