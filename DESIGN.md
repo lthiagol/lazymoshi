@@ -103,7 +103,7 @@ Global: `↑↓`/`jk` move · `tab`/`shift+tab` next/prev panel · `1`–`6` jum
 
 | Panel | Keys |
 |---|---|
-| Host | `U` update · `r` restart daemon · `E` e2ee menu · `p` pair · `P` unpair · on SSH keys tab `x` revoke · on Logs tab `f` follow on/off |
+| Host | `U` update · `v` update to version · `r` restart daemon · on E2EE tab `e` enable `d` disable `o` rotate · `p` pair · `P` unpair · on SSH keys tab `x` revoke · on Logs tab `f` follow on/off |
 | Doctor | `f` run the selected check's fix · `F` `doctor -y` |
 | Agents | `i` install/repair · `I` install `--local` · `u` uninstall · `e` edit config file · `a` show all targets |
 | Settings | `space` toggle on/off or cycle enum · `enter` edit value |
@@ -119,5 +119,6 @@ The footer shows the focused panel's keys, then the global keys.
 ## Concurrency
 
 - Reads are plain `tea.Cmd`s, fired in parallel on start and on `R`.
-- Writes are `task.Task`s in a FIFO queue; one runs at a time; each logs a line in the Log pane (spinner → ✔/✗) and its output (last lines) on failure.
+- Writes are `task.Task`s in a FIFO queue; one runs at a time; each logs a line in the Log pane (spinner → ✔/✗) and its last 3 output lines on failure.
+- A batch of reads (start, `R`, the refresh after a write) logs one collapsed row `refresh · N reads`; a lone read logs its own row.
 - `logs -f` uses `Runner.Stream`, read line by line through a `tea.Cmd` that re-arms itself; cancelled when leaving the tab.
