@@ -25,7 +25,7 @@ make ci         # the gate: gofmt check, go vet, go test -race, build
 
 ## Hard rules
 
-1. **This machine runs a real, paired `moshi-hook` daemon.** Never run a moshi write: `install`, `uninstall`, `set <key> <value>`, `update`, `service *`, `e2ee enable|disable|rotate`, `host *` except `host list`, `pair`, `unpair`, `doctor -y`, `notify`, `ask`, `job`, `usage --sync`, `servers kill`, and never `brew services` writes or `systemctl` writes. Read-only commands (`status --json`, `doctor --json`, `probe --json`, `set` with no args, `usage`, `cwd-list`, `logs -n N`, `e2ee status`, `host list`, `version`) are fine.
+1. **This machine runs a real, paired `moshi-hook` daemon.** Never run a moshi write: `install`, `uninstall`, `set <key> <value>`, `update`, `service install|restart|uninstall`, `e2ee enable|disable|rotate`, `host *` except `host list`, `pair`, `unpair`, `doctor -y`, `notify`, `ask`, `job`, `usage --sync`, `servers kill`, and never `brew services` writes or `systemctl` writes. Read-only commands (`status --json`, `doctor --json`, `probe --json`, `set` with no args, `usage`, `cwd-list`, `logs -n N`, `e2ee status`, `host list`, `version`) are fine.
 2. **Never run the TUI against the real runner** in tests or harnesses. Tests use `moshitest` fake runner + fixtures.
 3. **Git.** Builders and reviewers never commit or stage. Conventional, imperative commit subjects.
 4. **Bubble Tea.** State changes only in `Update`; no `program.Send`; no raw goroutines in handlers; every moshi write is a task through the task queue. Call a mutating method before the return (`cmd := m.f(); return m, cmd`), never `return m, m.f()`.

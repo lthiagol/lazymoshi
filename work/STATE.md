@@ -3,9 +3,10 @@
 | Unit | Title | Status |
 |---|---|---|
 | U1 | Scaffold: module, Makefile gate, runner + fake runner, minimal main | done |
-| U2 | Client reads + parsers over fixtures | todo |
+| U2 | Client reads + parsers over fixtures | done |
 | U3 | Client writes, daemon-manager detection, doctor fix mapping | todo |
-| U4 | GUI shell: layout, panels framework, focus/keys, header/footer, log pane, task queue, confirm modal, help | todo |
+| U4a | GUI shell: layout, six panels, focus/keys, header/footer, detail stub | todo |
+| U4b | Task queue, log pane, confirm/input modals, help overlay, filter | todo |
 | U5 | Host panel + detail tabs (Status, Update, Service, E2EE, SSH keys, Logs follow) | todo |
 | U6 | Doctor panel + detail + fixes | todo |
 | U7 | Agents panel + detail tabs + install/uninstall/local/edit | todo |
