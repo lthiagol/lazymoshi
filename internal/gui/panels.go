@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/lthiagol/lazymoshi/internal/gui/style"
 	"github.com/lthiagol/lazymoshi/internal/moshi"
@@ -307,21 +308,33 @@ func agentItem(h moshi.Hook) item {
 	}
 }
 
-// settingsContent is the Settings panel: each setting's key and value.
+// settingGapW is the cells between a Settings row's key and its value, and
+// settingValueMinW is the fewest cells its value column keeps.
+const (
+	settingGapW      = 2
+	settingValueMinW = 8
+)
+
+// settingsContent is the Settings panel: each setting's key and value. The keys
+// share one column as wide as the longest key, or narrower so the value column
+// keeps settingValueMinW cells; a key wider than the column is cut with "…".
 func (m Model) settingsContent() panelContent {
 	if !m.settings.good() {
 		return panelContent{note: loadNote(m.settings)}
 	}
+	// The row text is the panel column less its border and the selection mark.
+	rowW := leftWidth(m.width) - 4
 	keyW := 0
 	for _, s := range m.settings.val.Items {
 		keyW = max(keyW, lipgloss.Width(s.Key))
 	}
+	keyW = min(keyW, max(0, rowW-settingGapW-settingValueMinW))
 	var items []item
 	for _, s := range m.settings.val.Items {
+		key := ansi.Truncate(s.Key, keyW, "…")
 		items = append(items, item{
-			name:   s.Key,
-			text:   style.Subtle.Render(padRight(s.Key, keyW)) + style.Plain.Render(s.Value),
-			fields: []field{{"value", s.Value}, {"about", s.Description}},
+			name: s.Key,
+			text: style.Subtle.Render(padRight(key, keyW)) + strings.Repeat(" ", settingGapW) + style.Plain.Render(s.Value),
 		})
 	}
 	return panelContent{count: strconv.Itoa(len(items)), items: items}

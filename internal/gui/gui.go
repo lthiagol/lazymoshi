@@ -61,6 +61,12 @@ type Model struct {
 	dlg     dialog // the open confirm or input modal, if any
 	help    bool   // the help overlay is open
 	filters [numPanels]panelFilter
+
+	// settling are the setting keys whose write has finished and whose settings
+	// read has not landed yet; settledAt is the Log row id from before the read
+	// that followed the last such write. See settleSetting and landSettings.
+	settling  []string
+	settledAt int
 }
 
 // New returns the program model. It reads moshi-hook through c.
@@ -146,7 +152,9 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		cmd := m.editDone(msg)
 		return m, cmd
 	case taskDoneMsg:
-		m.finishTask(msg)
+		// settleSetting runs before refresh, so the refresh's Log row id is past
+		// settledAt.
+		m.settleSetting(m.finishTask(msg))
 		reads := m.refresh()
 		next := m.startNext()
 		return m, tea.Batch(reads, next)
@@ -169,7 +177,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 	case readDone[string]:
 		m.version = landed(msg)
 	case readDone[moshi.Settings]:
-		m.settings = landed(msg)
+		m.landSettings(msg)
 	case readDone[[]moshi.UsageSnapshot]:
 		m.usage = landed(msg)
 	case readDone[[]moshi.CwdEntry]:
@@ -227,6 +235,11 @@ func (m Model) handleKey(key tea.KeyPressMsg) (Model, tea.Cmd) {
 	if m.focus == panelAgents {
 		if agentCmd, ok := m.agentsKey(key.String()); ok {
 			return m, agentCmd
+		}
+	}
+	if m.focus == panelSettings {
+		if settingCmd, ok := m.settingsKey(key.String()); ok {
+			return m, settingCmd
 		}
 	}
 

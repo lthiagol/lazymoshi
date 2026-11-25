@@ -58,6 +58,12 @@ func (m Model) detailParts(c panelContent, w int) (title string, head, body []st
 		title += " › " + c.items[m.selected(m.focus, len(c.items))].name
 		h, _ := m.selectedHook()
 		body = m.agentBody(h, w-3)
+	case m.focus == panelSettings:
+		name := c.items[m.selected(m.focus, len(c.items))].name
+		title += " › " + name
+		if st, ok := settingNamed(m.settings.val, name); ok {
+			body = m.settingBody(st, w-3)
+		}
 	default:
 		it := c.items[m.selected(m.focus, len(c.items))]
 		title += " › " + it.name

@@ -37,9 +37,10 @@ func (m *Model) startNext() tea.Cmd {
 }
 
 // finishTask frees the queue for the next write and settles the write's Log
-// row: its command line, and on failure the last lines of its output.
-func (m *Model) finishTask(d taskDoneMsg) {
-	m.tasks.Done()
+// row: its command line, and on failure the last lines of its output. It returns
+// the finished write's target.
+func (m *Model) finishTask(d taskDoneMsg) string {
+	done := m.tasks.Done()
 	failed := d.err != nil || d.result.ExitCode != 0
 	var out []string
 	if failed {
@@ -57,4 +58,5 @@ func (m *Model) finishTask(d taskDoneMsg) {
 		text = strings.Join(d.result.Args, " ")
 	}
 	m.cmdLog.settle(d.id, text, failed, out)
+	return done.Target
 }

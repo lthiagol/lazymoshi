@@ -83,3 +83,31 @@ func TestEnqueueFailsWhenTenTasksWait(t *testing.T) {
 		t.Errorf("Enqueue after Next freed a place: %v", err)
 	}
 }
+
+func TestPendingReportsAWaitingOrRunningTargetUntilItIsDone(t *testing.T) {
+	var m Manager
+	_ = m.Enqueue(Task{Title: "a", Target: "x"})
+	_ = m.Enqueue(Task{Title: "b", Target: "y"})
+	if !m.Pending("x") || !m.Pending("y") {
+		t.Fatal("Pending is false for queued targets")
+	}
+	if m.Pending("z") || m.Pending("") {
+		t.Errorf("Pending matched a target nothing queued")
+	}
+
+	if _, ok := m.Next(); !ok {
+		t.Fatal("Next: no task")
+	}
+	if !m.Pending("x") {
+		t.Errorf("Pending(x) is false while its task runs")
+	}
+	if done := m.Done(); done.Title != "a" || done.Target != "x" {
+		t.Errorf("Done = %+v, want the finished task a", done)
+	}
+	if m.Pending("x") {
+		t.Errorf("Pending(x) is true after its task finished")
+	}
+	if !m.Pending("y") {
+		t.Errorf("Pending(y) is false while its task still waits")
+	}
+}

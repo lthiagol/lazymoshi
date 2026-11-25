@@ -44,8 +44,14 @@ func (m *Model) confirm(question string, onYes func(m *Model) tea.Cmd) {
 // stays lit rather than blinking: a blink is a command that waits and then
 // returns, and nothing here needs it.
 func (m *Model) input(prompt string, onSubmit func(m *Model, value string) tea.Cmd) {
+	m.inputValue(prompt, "", onSubmit)
+}
+
+// inputValue is input with its field filled with value, the cursor at the end.
+func (m *Model) inputValue(prompt, value string, onSubmit func(m *Model, value string) tea.Cmd) {
 	field := textinput.New()
 	field.SetWidth(modalWidth - 8)
+	field.SetValue(value)
 	field.Focus()
 	m.dlg = dialog{kind: inputDialog, text: prompt, onSubmit: onSubmit, field: field}
 }

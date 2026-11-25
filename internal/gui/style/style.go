@@ -22,6 +22,7 @@ var (
 	Plain            = lipgloss.NewStyle().Foreground(Mocha.Text)
 	Subtle           = lipgloss.NewStyle().Foreground(Mocha.Subtext0)
 	Muted            = lipgloss.NewStyle().Foreground(Mocha.Overlay0)
+	Off              = lipgloss.NewStyle().Foreground(Mocha.Overlay1)
 	Good             = lipgloss.NewStyle().Foreground(Mocha.Green)
 	Warn             = lipgloss.NewStyle().Foreground(Mocha.Yellow)
 	Bad              = lipgloss.NewStyle().Foreground(Mocha.Red)
