@@ -2,7 +2,7 @@
 
 | Unit | Title | Status |
 |---|---|---|
-| U1 | Scaffold: module, Makefile gate, runner + fake runner, minimal main | todo |
+| U1 | Scaffold: module, Makefile gate, runner + fake runner, minimal main | done |
 | U2 | Client reads + parsers over fixtures | todo |
 | U3 | Client writes, daemon-manager detection, doctor fix mapping | todo |
 | U4 | GUI shell: layout, panels framework, focus/keys, header/footer, log pane, task queue, confirm modal, help | todo |
