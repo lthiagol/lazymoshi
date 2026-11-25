@@ -15,3 +15,4 @@
 | U9 | Usage + Sessions panels | done |
 | U10 | README, polish, screenshot-free smoke checklist | done |
 | U11 | Mask secrets in the Agents Config file view | done |
+| U12 | ←/→ and h/l switch detail tabs | done |

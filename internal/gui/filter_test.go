@@ -45,6 +45,22 @@ func TestSlashFiltersTheSessionsRowsAndEscRestoresThem(t *testing.T) {
 	}
 }
 
+func TestFilterTypesHLAndArrowsDoNotSwitchTabs(t *testing.T) {
+	c, _ := fixtureClient(t)
+	m := press(start(t, c, 120, 40), "3")
+	m = press(m, "/")
+	for _, k := range []string{"h", "l", "left", "right"} {
+		m = press(m, k)
+	}
+
+	if v := view(m); !strings.Contains(v, "/hl▏") {
+		t.Errorf("h and l did not type into the filter:\n%s", v)
+	}
+	if tab := m.(Model).tab; tab != 0 {
+		t.Errorf("h, l or an arrow switched the tab while the filter was being typed: tab %d", tab)
+	}
+}
+
 func TestFilterIgnoresCase(t *testing.T) {
 	c, _ := fixtureClient(t)
 	m := typeText(press(start(t, c, 120, 40), "6"), "")

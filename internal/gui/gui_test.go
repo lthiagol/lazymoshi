@@ -73,8 +73,8 @@ func run(m tea.Model, cmd tea.Cmd) tea.Model {
 	return run(next, c)
 }
 
-// press sends the key named by s: "tab", "shift+tab", "esc", "enter",
-// "backspace", "ctrl+c", or a single character.
+// press sends the key named by s: "tab", "shift+tab", "left", "right", "esc",
+// "enter", "backspace", "ctrl+c", or a single character.
 func press(m tea.Model, s string) tea.Model {
 	var key tea.KeyPressMsg
 	switch s {
@@ -82,6 +82,10 @@ func press(m tea.Model, s string) tea.Model {
 		key = tea.KeyPressMsg{Code: tea.KeyTab}
 	case "shift+tab":
 		key = tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift}
+	case "left":
+		key = tea.KeyPressMsg{Code: tea.KeyLeft}
+	case "right":
+		key = tea.KeyPressMsg{Code: tea.KeyRight}
 	case "esc":
 		key = tea.KeyPressMsg{Code: tea.KeyEscape}
 	case "enter":
@@ -276,6 +280,32 @@ func TestBracketsSwitchDetailTabsAndWrap(t *testing.T) {
 		if got := underlinedTab(view(m), names); got != s.want {
 			t.Errorf("after %q: active tab = %q, want %q", s.key, got, s.want)
 		}
+	}
+}
+
+func TestArrowsAndHLSwitchDetailTabsLikeBrackets(t *testing.T) {
+	c, _ := fixtureClient(t)
+	names := panelTabs[panelAgents]
+	m := press(start(t, c, 120, 40), "3")
+
+	// Each key moves the tab the same way as its partner, and both wrap.
+	steps := []struct{ key, want string }{
+		{"right", "Config file"},
+		{"l", "Sessions"},
+		{"]", "Overview"},
+		{"left", "Sessions"},
+		{"h", "Config file"},
+		{"[", "Overview"},
+	}
+	for _, s := range steps {
+		m = press(m, s.key)
+		if got := underlinedTab(view(m), names); got != s.want {
+			t.Errorf("after %q: active tab = %q, want %q", s.key, got, s.want)
+		}
+	}
+
+	if v := lastLine(view(m)); !strings.Contains(v, "←→ tabs") {
+		t.Errorf("footer lacks the tab hint %q:\n%s", "←→ tabs", v)
 	}
 }
 

@@ -81,7 +81,7 @@ footer: panel keys │ global keys
 ```
 
 - Panels are bordered boxes; the title sits in the top border (`─ 3 Agents ── 3 of 20 ─`), count right-aligned. The focused panel's border uses the accent (Mauve); the others Surface2. The focused panel gets the spare height; the others keep a minimum (title + 1–3 rows).
-- The detail pane follows the selected row of the focused panel. Tabs are switched with `[` / `]`.
+- The detail pane follows the selected row of the focused panel. Tabs are switched with `←` / `→` (also `h` / `l`, `[` / `]`).
 - Status icons: `✓` ok (Green), `⚠` warn (Yellow), `✗` fail/stale (Red), `·` not installed (Overlay0), `●` running.
 
 ## Panels
@@ -99,7 +99,7 @@ Version drift: `probe.version` / doctor gateway check vs `version` — shown in 
 
 ## Keys
 
-Global: `↑↓`/`jk` move · `ctrl+d`/`ctrl+u` (half page), `ctrl+e`/`ctrl+y` (line) scroll the detail pane · `tab`/`shift+tab` next/prev panel · `1`–`6` jump · `[` `]` detail tabs · `/` filter the focused list · `R` refresh (also re-reads the Host Logs tail when that tab is shown and not following) · `?` help · `q`/`ctrl+c` quit · `esc` close modal/filter.
+Global: `↑↓`/`jk` move · `ctrl+d`/`ctrl+u` (half page), `ctrl+e`/`ctrl+y` (line) scroll the detail pane · `tab`/`shift+tab` next/prev panel · `1`–`6` jump · `←`/`→`, `h`/`l`, `[` `]` detail tabs · `/` filter the focused list · `R` refresh (also re-reads the Host Logs tail when that tab is shown and not following) · `?` help · `q`/`ctrl+c` quit · `esc` close modal/filter.
 
 | Panel | Keys |
 |---|---|

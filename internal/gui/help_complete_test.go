@@ -13,7 +13,7 @@ import (
 // designGlobal are the global keys DESIGN.md's Keys section names, as the help
 // overlay shows them.
 var designGlobal = []string{
-	"↑↓", "jk", "ctrl+d/u ctrl+e/y", "tab", "shift+tab", "1–6", "[ ]", "/", "R", "?", "q", "ctrl+c", "esc",
+	"↑↓", "jk", "←→", "hl", "[ ]", "ctrl+d/u ctrl+e/y", "tab", "shift+tab", "1–6", "/", "R", "?", "q", "ctrl+c", "esc",
 }
 
 // designKeys are the panel keys DESIGN.md's Keys section names: those under ""

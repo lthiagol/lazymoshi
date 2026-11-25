@@ -18,7 +18,7 @@ Build: `make build` → `bin/lazymoshi`.
 ## Navigation (read-only)
 
 - [ ] `tab` / `shift+tab` cycle the panels; `1`–`6` jump to one
-- [ ] `[` / `]` switch detail tabs and wrap at both ends
+- [ ] `←` / `→` (also `h` / `l`, `[` / `]`) switch detail tabs and wrap at both ends
 - [ ] `↑↓` and `j`/`k` move the selection; `ctrl+d/u` and `ctrl+e/y` scroll the detail pane
 - [ ] `/` filters the focused list; `esc` clears the filter
 - [ ] `R` refreshes every panel; the Log pane shows one `refresh · N reads` row

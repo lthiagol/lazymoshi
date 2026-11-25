@@ -17,7 +17,7 @@ var globalKeys = []keyHint{
 	{"↑↓", "move"},
 	{"tab", "next"},
 	{"1–6", "jump"},
-	{"[ ]", "tabs"},
+	{"←→", "tabs"},
 	{"/", "filter"},
 	{"R", "refresh"},
 	{"?", "help"},
@@ -33,6 +33,8 @@ var scrollKeys = []keyHint{{"ctrl+d/u ctrl+e/y", "scroll detail"}}
 // for.
 var altKeys = []keyHint{
 	{"jk", "move"},
+	{"hl", "tabs"},
+	{"[ ]", "tabs"},
 	{"shift+tab", "prev panel"},
 	{"ctrl+c", "quit"},
 	{"esc", "close or clear filter"},

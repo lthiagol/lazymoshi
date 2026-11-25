@@ -121,6 +121,28 @@ func TestInputEnterSubmitsTheTrimmedValue(t *testing.T) {
 	}
 }
 
+func TestInputTypesHLAndArrowsMoveItsCursor(t *testing.T) {
+	c, _ := fixtureClient(t)
+	m := press(start(t, c, 120, 40), "3").(Model)
+	var got string
+	m.input("Session name", func(_ *Model, value string) tea.Cmd {
+		got = value
+		return nil
+	})
+
+	var tm tea.Model = m
+	for _, k := range []string{"a", "h", "l", "left", "b", "right", "c"} {
+		tm = press(tm, k)
+	}
+	if tab := tm.(Model).tab; tab != 0 {
+		t.Errorf("h, l or an arrow switched the tab while the input was open: tab %d", tab)
+	}
+	press(tm, "enter")
+	if got != "ahblc" {
+		t.Errorf("submitted %q, want %q: h and l must type, left and right must move the cursor", got, "ahblc")
+	}
+}
+
 func TestInputEscCancels(t *testing.T) {
 	c, _ := fixtureClient(t)
 	m := model(t, c)
@@ -193,6 +215,22 @@ func TestHelpEscClosesAndOtherKeysAreSwallowed(t *testing.T) {
 	m = press(m, "esc")
 	if strings.Contains(view(m), "esc or ? closes") {
 		t.Errorf("esc did not close the help overlay")
+	}
+}
+
+func TestHelpSwallowsTabKeys(t *testing.T) {
+	c, _ := fixtureClient(t)
+	m := press(start(t, c, 120, 40), "3")
+
+	m = press(m, "?")
+	for _, k := range []string{"h", "l", "left", "right"} {
+		m = press(m, k)
+	}
+	if tab := m.(Model).tab; tab != 0 {
+		t.Errorf("h, l or an arrow switched the tab while help was open: tab %d", tab)
+	}
+	if !strings.Contains(view(m), "esc or ? closes") {
+		t.Errorf("a tab key closed the help overlay")
 	}
 }
 

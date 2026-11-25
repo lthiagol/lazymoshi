@@ -301,9 +301,9 @@ func (m Model) handleKey(key tea.KeyPressMsg) (Model, tea.Cmd) {
 		m.moveCursor(1)
 	case "k", "up":
 		m.moveCursor(-1)
-	case "[":
+	case "[", "h", "left":
 		cmd = m.cycleTab(-1)
-	case "]":
+	case "]", "l", "right":
 		cmd = m.cycleTab(1)
 	case "ctrl+d":
 		m.scrollDetail(max(1, m.detailRoom()/2))
