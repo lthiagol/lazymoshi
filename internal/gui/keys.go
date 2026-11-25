@@ -28,6 +28,16 @@ var globalKeys = []keyHint{
 // lists them after the global keys; the footer is full and leaves them out.
 var scrollKeys = []keyHint{{"ctrl+d/u ctrl+e/y", "scroll detail"}}
 
+// altKeys are the global keys the help overlay lists after the scroll keys and
+// the footer leaves out: the alternate keys and the ones the footer has no room
+// for.
+var altKeys = []keyHint{
+	{"jk", "move"},
+	{"shift+tab", "prev panel"},
+	{"ctrl+c", "quit"},
+	{"esc", "close or clear filter"},
+}
+
 // panelKeys is each panel's own keys, shown in the footer before the global
 // keys and listed in the help overlay. A panel's handler answers to its keys.
 // Host and Doctor list theirs by tab or by state instead; see panelKeyHints.

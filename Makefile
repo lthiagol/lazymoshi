@@ -3,6 +3,10 @@
 # The race detector needs cgo; some machines default it off.
 RACE_ENV := CGO_ENABLED=1
 
+# The version stamped into main.version (`lazymoshi --version`): the git
+# describe of the checkout, or dev outside a git checkout.
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+
 # The default target: list the targets with their one-line descriptions
 # (the `## ` comment after each target name).
 .DEFAULT_GOAL := help
@@ -10,7 +14,7 @@ help: ## Show this list of targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-17s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 build: ## Build bin/lazymoshi
-	go build -o bin/lazymoshi ./cmd/lazymoshi
+	go build -ldflags "-X main.version=$(VERSION)" -o bin/lazymoshi ./cmd/lazymoshi
 
 run: build ## Build, then launch the TUI
 	./bin/lazymoshi

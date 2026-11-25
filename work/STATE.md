@@ -13,4 +13,5 @@
 | U7 | Agents panel + detail tabs + install/uninstall/local/edit | done |
 | U8 | Settings panel + toggle/cycle/edit | done |
 | U9 | Usage + Sessions panels | done |
-| U10 | README, polish, screenshot-free smoke checklist | todo |
+| U10 | README, polish, screenshot-free smoke checklist | done |
+| U11 | Mask secrets in the Agents Config file view | todo |
