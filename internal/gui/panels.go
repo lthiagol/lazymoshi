@@ -124,70 +124,47 @@ func hostRow(label, value string) string {
 // version the daemon runs when the gateway check warns.
 func (m Model) daemonItem() item {
 	if !m.probe.good() {
-		note := loadNote(m.probe)
-		return item{name: "daemon", text: hostRow("daemon", note), fields: []field{{"state", note}}}
+		return item{name: "daemon", text: hostRow("daemon", loadNote(m.probe))}
 	}
 	state, icon := "stopped", style.Muted.Render("○")
 	if m.probe.val.Running {
 		state, icon = "running", style.Good.Render("●")
 	}
 	value := icon + " " + state
-	it := item{name: "daemon", fields: []field{{"state", state}}}
-	if gw, ok := m.gatewayCheck(); ok {
-		it.fields = append(it.fields, field{"gateway", gw.Detail})
-	}
 	if runs, warn := m.daemonDrift(); warn {
 		value += "  " + style.Warn.Render("⚠ "+driftText(runs))
 	}
-	it.text = hostRow("daemon", value)
-	return it
+	return item{name: "daemon", text: hostRow("daemon", value)}
 }
 
 // installedItem is the installed moshi-hook version.
 func (m Model) installedItem() item {
 	value := valueOf(m.version, func(v string) string { return v })
-	return item{name: "installed", text: hostRow("installed", value), fields: []field{{"version", value}}}
+	return item{name: "installed", text: hostRow("installed", value)}
 }
 
 // pairingItem is the host's pairing: the display name when paired.
 func (m Model) pairingItem() item {
 	if !m.status.good() {
-		note := loadNote(m.status)
-		return item{name: "pairing", text: hostRow("pairing", note), fields: []field{{"status", note}}}
+		return item{name: "pairing", text: hostRow("pairing", loadNote(m.status))}
 	}
 	s := m.status.val
-	value, word := style.Bad.Render("✗ unpaired"), "unpaired"
+	value := style.Bad.Render("✗ unpaired")
 	if s.Paired {
-		value, word = style.Good.Render("✓ "+s.DisplayName), "paired"
+		value = style.Good.Render("✓ " + s.DisplayName)
 	}
-	return item{
-		name:   "pairing",
-		text:   hostRow("pairing", value),
-		fields: []field{{"status", word}, {"name", s.DisplayName}},
-	}
+	return item{name: "pairing", text: hostRow("pairing", value)}
 }
 
 // e2eeItem is the E2EE policy from status.
 func (m Model) e2eeItem() item {
 	value := valueOf(m.status, func(s moshi.Status) string { return s.E2EEPolicy })
-	return item{name: "e2ee", text: hostRow("e2ee", value), fields: []field{{"policy", value}}}
+	return item{name: "e2ee", text: hostRow("e2ee", value)}
 }
 
 // autoUpdateItem is the auto-update setting.
 func (m Model) autoUpdateItem() item {
-	it := item{name: "auto-update"}
-	value := valueOf(m.settings, func(s moshi.Settings) string {
-		st, _ := settingNamed(s, "auto-update")
-		return st.Value
-	})
-	it.text = hostRow("auto-update", value)
-	it.fields = []field{{"value", value}}
-	if m.settings.good() {
-		if st, ok := settingNamed(m.settings.val, "auto-update"); ok {
-			it.fields = append(it.fields, field{"about", st.Description})
-		}
-	}
-	return it
+	return item{name: "auto-update", text: hostRow("auto-update", m.autoUpdate())}
 }
 
 // gatewayCheck is the doctor's gateway check, if the doctor has landed.

@@ -165,7 +165,7 @@ func TestHelpOpensWithQuestionMarkAndCloses(t *testing.T) {
 
 	m = press(m, "?")
 	v := view(m)
-	for _, want := range []string{"Keys", "Global", "move", "refresh", "Host", "no keys yet", "esc or ? closes"} {
+	for _, want := range []string{"Keys", "Global", "move", "refresh", "Host", "restart", "esc or ? closes"} {
 		if !strings.Contains(v, want) {
 			t.Errorf("help overlay lacks %q:\n%s", want, v)
 		}

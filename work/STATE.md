@@ -7,7 +7,7 @@
 | U3 | Client writes, daemon-manager detection, doctor fix mapping | done |
 | U4a | GUI shell: layout, six panels, focus/keys, header/footer, detail stub | done |
 | U4b | Task queue, log pane, confirm/input modals, help overlay, filter | done |
-| U5 | Host panel + detail tabs (Status, Update, Service, E2EE, SSH keys, Logs follow) | todo |
+| U5 | Host panel + detail tabs (Status, Update, Service, E2EE, SSH keys, Logs follow) | done |
 | U6 | Doctor panel + detail + fixes | todo |
 | U7 | Agents panel + detail tabs + install/uninstall/local/edit | todo |
 | U8 | Settings panel + toggle/cycle/edit | todo |

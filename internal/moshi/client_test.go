@@ -247,3 +247,24 @@ func TestDaemonManagerMoshiRunErrorIsReturned(t *testing.T) {
 		t.Errorf("DaemonManager = %v, want DaemonNone", got)
 	}
 }
+
+func TestClientLogsFollowStreamsLogsDashF(t *testing.T) {
+	c, moshiRun, _ := newTestClient(t)
+	moshiRun.SetStream("logs -f", "first\nsecond\n")
+
+	rc, err := c.LogsFollow(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rc.Close()
+	b, err := io.ReadAll(rc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(b) != "first\nsecond\n" {
+		t.Errorf("stream = %q", b)
+	}
+	if got, want := moshiRun.Calls(), [][]string{{"logs", "-f"}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("calls = %q, want %q", got, want)
+	}
+}

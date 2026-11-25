@@ -18,14 +18,15 @@ func fixtureClient(t *testing.T) (*moshi.Client, *moshitest.FakeRunner) {
 	t.Helper()
 	f := moshitest.NewFakeRunner()
 	fixtures := map[string]string{
-		"status --json":              "status.json",
-		"doctor --json":              "doctor.json",
-		"probe --json":               "probe.json",
-		"version":                    "version.txt",
-		"set":                        "set.txt",
-		"usage":                      "usage.json",
-		"cwd-list --json --limit 20": "cwd-list.json",
-		"e2ee status":                "e2ee-status.txt",
+		"status --json":                   "status.json",
+		"doctor --json":                   "doctor.json",
+		"probe --json":                    "probe.json",
+		"version":                         "version.txt",
+		"set":                             "set.txt",
+		"usage":                           "usage.json",
+		"cwd-list --json --limit 20":      "cwd-list.json",
+		"e2ee status":                     "e2ee-status.txt",
+		"services info moshi-hook --json": "brew-services-info.json",
 	}
 	for args, name := range fixtures {
 		b, err := moshitest.LoadFixture(name)
@@ -343,8 +344,8 @@ func TestRefreshFiresEveryRead(t *testing.T) {
 	before := len(f.Calls())
 
 	press(m, "R")
-	if got := len(f.Calls()) - before; got != 8 {
-		t.Errorf("R ran %d reads, want 8", got)
+	if got := len(f.Calls()) - before; got != 9 {
+		t.Errorf("R ran %d reads, want 9", got)
 	}
 }
 

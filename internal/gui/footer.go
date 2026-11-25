@@ -13,7 +13,7 @@ func (m Model) renderFooter() string {
 	}
 	bar := style.Muted.Render("│")
 	line := " " + bar + " " + hintLine(globalKeys)
-	if own := panelKeys[m.focus]; len(own) > 0 {
+	if own := m.panelKeyHints(); len(own) > 0 {
 		line = " " + hintLine(own) + " " + bar + " " + hintLine(globalKeys)
 	}
 	return fitLine(line, m.width)

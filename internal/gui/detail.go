@@ -10,27 +10,37 @@ import (
 
 // renderDetail draws the detail pane for the focused panel's selected row,
 // c being that panel's content: the title "<panel> › <row>", the panel's tab
-// row, and the row's fields as label: value lines.
+// row, and the row's fields as label: value lines. A Host row shows the body of
+// the active tab instead, the same for every row.
 func (m Model) renderDetail(c panelContent, w, h int) []string {
 	title := panelNames[m.focus]
 	var body []string
-	if tabs := panelTabs[m.focus]; len(tabs) > 0 {
+	if tabs := m.tabNames(m.focus); len(tabs) > 0 {
 		avail := w - 3 // the box's inner width, less the one-space indent
 		body = append(body, tabRow(tabs, m.tab, avail), tabUnderline(tabs, m.tab, avail), "")
 	}
-	if len(c.items) == 0 {
+	switch {
+	case len(c.items) == 0:
 		body = append(body, c.placeholder())
-	} else {
+	case m.focus == panelHost:
+		title += " › " + c.items[m.selected(m.focus, len(c.items))].name
+		body = append(body, m.hostBody(h-2-len(body))...)
+	default:
 		it := c.items[m.selected(m.focus, len(c.items))]
 		title += " › " + it.name
 		for _, f := range it.fields {
-			body = append(body, style.Subtle.Render(f.label+":")+" "+f.value)
+			body = append(body, fieldLine(f.label, f.value))
 		}
 	}
 	for i := range body {
 		body[i] = " " + body[i]
 	}
 	return box(title, "", body, w, h, false)
+}
+
+// fieldLine is one label: value line of a detail body.
+func fieldLine(label, value string) string {
+	return style.Subtle.Render(label+":") + " " + value
 }
 
 // Gaps between tab names: two spaces when the row fits, one when it does not.

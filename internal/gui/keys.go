@@ -26,7 +26,17 @@ var globalKeys = []keyHint{
 
 // panelKeys is each panel's own keys, shown in the footer before the global
 // keys and listed in the help overlay. A panel's handler answers to its keys.
+// Host lists its keys by tab instead; see panelKeyHints.
 var panelKeys = [numPanels][]keyHint{}
+
+// panelKeyHints are the focused panel's own keys as the footer and help show
+// them: Host's depend on the tab that is open.
+func (m Model) panelKeyHints() []keyHint {
+	if m.focus == panelHost {
+		return m.hostKeyHints()
+	}
+	return panelKeys[m.focus]
+}
 
 // The keys each open mode answers to. While a mode is open the footer and the
 // mode's box show these instead of the normal footer.

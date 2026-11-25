@@ -99,7 +99,7 @@ Version drift: `probe.version` / doctor gateway check vs `version` — shown in 
 
 ## Keys
 
-Global: `↑↓`/`jk` move · `tab`/`shift+tab` next/prev panel · `1`–`6` jump · `[` `]` detail tabs · `/` filter the focused list · `R` refresh · `?` help · `q`/`ctrl+c` quit · `esc` close modal/filter.
+Global: `↑↓`/`jk` move · `tab`/`shift+tab` next/prev panel · `1`–`6` jump · `[` `]` detail tabs · `/` filter the focused list · `R` refresh (also re-reads the Host Logs tail when that tab is shown and not following) · `?` help · `q`/`ctrl+c` quit · `esc` close modal/filter.
 
 | Panel | Keys |
 |---|---|

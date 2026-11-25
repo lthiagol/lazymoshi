@@ -14,7 +14,7 @@ func (m Model) helpView() string {
 	lines := []string{style.AppName.Render("Keys"), "", style.Muted.Render("Global")}
 	lines = append(lines, keyRows(globalKeys)...)
 	lines = append(lines, "", style.Muted.Render(panelNames[m.focus]))
-	if own := panelKeys[m.focus]; len(own) > 0 {
+	if own := m.panelKeyHints(); len(own) > 0 {
 		lines = append(lines, keyRows(own)...)
 	} else {
 		lines = append(lines, style.Muted.Render("no keys yet"))

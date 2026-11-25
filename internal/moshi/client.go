@@ -3,6 +3,7 @@ package moshi
 import (
 	"context"
 	"fmt"
+	"io"
 	"strconv"
 	"strings"
 	"time"
@@ -113,6 +114,12 @@ func (c *Client) Logs(n int) ([]string, error) {
 		return nil, err
 	}
 	return parseLogs(out)
+}
+
+// LogsFollow starts `logs -f` and returns its output, one line at a time. The
+// stream ends when ctx is cancelled or the reader is closed.
+func (c *Client) LogsFollow(ctx context.Context) (io.ReadCloser, error) {
+	return c.Moshi.Stream(ctx, "logs", "-f")
 }
 
 // DaemonManager reports what runs the daemon. It is brew when brew reports
