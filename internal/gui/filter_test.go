@@ -16,6 +16,7 @@ func typeText(m tea.Model, s string) tea.Model {
 }
 
 func TestSlashFiltersTheSessionsRowsAndEscRestoresThem(t *testing.T) {
+	useHome(t)
 	c, _ := fixtureClient(t)
 	m := press(start(t, c, 120, 40), "6")
 	if v := view(m); !strings.Contains(v, "10") || !strings.Contains(v, "~/coding/Frond") {
@@ -62,6 +63,7 @@ func TestFilterTypesHLAndArrowsDoNotSwitchTabs(t *testing.T) {
 }
 
 func TestFilterIgnoresCase(t *testing.T) {
+	useHome(t)
 	c, _ := fixtureClient(t)
 	m := typeText(press(start(t, c, 120, 40), "6"), "")
 	m = typeText(press(m, "/"), "FROND")
