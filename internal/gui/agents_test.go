@@ -2,6 +2,7 @@ package gui
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/lthiagol/lazymoshi/internal/gui/style"
 	"github.com/lthiagol/lazymoshi/internal/moshi"
 	"github.com/lthiagol/lazymoshi/internal/moshi/moshitest"
 )
@@ -109,9 +111,9 @@ func TestAgentsNotInstalledOverviewAndConfigSayNotInstalled(t *testing.T) {
 	c, _ := fixtureClient(t)
 	m := press(start(t, c, 120, 40), "3")
 	m = press(m, "a")
-	m = press(m, "j") // claude, then codex
+	m = press(press(m, "j"), "j") // claude, cursor, then codex
 	if !strings.Contains(view(m), "Agents › codex") {
-		t.Fatalf("j did not select codex:\n%s", view(m))
+		t.Fatalf("j j did not select codex:\n%s", view(m))
 	}
 
 	pane := detailPane(view(m), 120)
@@ -264,7 +266,7 @@ func TestSessionsTabListsTheRowsWhoseSourcesIncludeTheTarget(t *testing.T) {
 	useHome(t)
 	c, _ := fixtureClient(t)
 	m := press(start(t, c, 160, 40), "3")
-	m = press(press(m, "j"), "j") // claude, opencode, cursor
+	m = press(m, "j") // claude, then cursor
 	m = press(press(m, "]"), "]")
 	if !strings.Contains(view(m), "Agents › cursor") {
 		t.Fatalf("j j did not select cursor:\n%s", view(m))
@@ -280,7 +282,7 @@ func TestSessionsTabListsTheRowsWhoseSourcesIncludeTheTarget(t *testing.T) {
 		t.Errorf("cursor Sessions lists widget, which only claude used:\n%s", pane)
 	}
 
-	m = press(press(m, "k"), "k") // claude lists every row
+	m = press(m, "k") // claude lists every row
 	if pane := detailPane(view(m), 160); !strings.Contains(pane, "~/coding/widget") {
 		t.Errorf("claude Sessions lacks widget:\n%s", pane)
 	}
@@ -342,7 +344,7 @@ func TestAgentsSettingsTabHidesInlineVisualsForOtherTargets(t *testing.T) {
 	c, _ := fixtureClient(t)
 	m := press(start(t, c, 160, 40), "3")
 	m = press(m, "a")
-	m = press(m, "j") // claude, then codex
+	m = press(press(m, "j"), "j") // claude, cursor, then codex
 	m = agentSettingsTab(m)
 
 	if !strings.Contains(view(m), "Agents › codex") {
@@ -482,8 +484,9 @@ func TestInstallAndUninstallRunExactArgs(t *testing.T) {
 func TestUninstallIsIgnoredForANotFoundAgent(t *testing.T) {
 	c, f := fixtureClient(t)
 	m := press(press(press(start(t, c, 120, 40), "3"), "a"), "j")
+	m = press(m, "j") // claude, cursor, then codex
 	if !strings.Contains(view(m), "Agents › codex") {
-		t.Fatalf("j did not select codex:\n%s", view(m))
+		t.Fatalf("j j did not select codex:\n%s", view(m))
 	}
 
 	after := press(m, "u").(Model)
@@ -881,5 +884,137 @@ func TestPeekGeneratedReadsOnlyTheFirstFiveLines(t *testing.T) {
 				t.Errorf("peekGenerated = %v, want %v", got, tc.marked)
 			}
 		})
+	}
+}
+
+// agentRows is the Agents panel's rows in the left column, in screen order, as
+// the lines that hold each target's icon and name.
+func agentRows(lines []string, targets ...string) []int {
+	var at []int
+	for _, t := range targets {
+		at = append(at, slices.IndexFunc(lines, func(l string) bool {
+			return strings.Contains(l, t)
+		}))
+	}
+	return at
+}
+
+func TestAgentsRunNewestUsedFirstWithTheAgeOfTheirLastSession(t *testing.T) {
+	useHome(t)
+	c, _ := fixtureClient(t)
+	m := atTime(press(start(t, c, 120, 40), "3"), sessionsNow)
+	lines := leftColumn(view(m), 120)
+
+	at := agentRows(lines, "✗ claude", "✗ cursor", "✗ opencode")
+	if at[0] < 0 || at[1] < 0 || at[2] < 0 || !(at[0] < at[1] && at[1] < at[2]) {
+		t.Fatalf("rows are not claude, cursor, opencode: %v\n%s", at, strings.Join(lines, "\n"))
+	}
+	// claude was used five minutes ago, cursor twenty; opencode has no session.
+	for _, want := range []struct{ row, age string }{{"✗ claude", "5m"}, {"✗ cursor", "20m"}, {"✗ opencode", "—"}} {
+		row := rowWith(lines, want.row)
+		if !strings.HasSuffix(strings.TrimRight(row, " │"), want.age) {
+			t.Errorf("%s row lacks its age %s: %q", want.row, want.age, row)
+		}
+	}
+}
+
+func TestAgentsWithNoSessionAreDimmedAndSortLast(t *testing.T) {
+	useHome(t)
+	c, _ := fixtureClient(t)
+	m := press(start(t, c, 120, 40), "3")
+	raw := m.View().Content
+
+	if !strings.Contains(raw, style.Muted.Render(padRight("opencode", agentLabelW))) {
+		t.Errorf("the opencode row, which has no session, is not dimmed")
+	}
+	if strings.Contains(raw, style.Muted.Render(padRight("claude", agentLabelW))) {
+		t.Errorf("the claude row, which has a session, is dimmed")
+	}
+}
+
+func TestAgentsShowAllKeepsUsedAgentsFirst(t *testing.T) {
+	useHome(t)
+	c, _ := fixtureClient(t)
+	m := press(press(start(t, c, 120, 40), "3"), "a")
+	lines := leftColumn(view(m), 120)
+
+	at := agentRows(lines, "✗ claude", "✗ cursor", "· codex", "✗ opencode")
+	if !(at[0] < at[1] && at[1] < at[2] && at[2] < at[3]) {
+		t.Fatalf("show all is not claude, cursor, then the unused codex and opencode: %v\n%s", at, strings.Join(lines, "\n"))
+	}
+	if row := rowWith(lines, "· codex"); !strings.HasSuffix(strings.TrimRight(row, " │"), "—") {
+		t.Errorf("codex has no session but its row shows an age: %q", row)
+	}
+}
+
+func TestAgentsKeepStatusOrderWithNoAgesWhenCwdListFails(t *testing.T) {
+	useHome(t)
+	c, f := fixtureClient(t)
+	f.SetRunErr("cwd-list --json --limit 20", errors.New("cwd-list broke"))
+	m := press(start(t, c, 120, 40), "3")
+	lines := leftColumn(view(m), 120)
+
+	at := agentRows(lines, "✗ claude", "✗ opencode", "✗ cursor")
+	if !(at[0] < at[1] && at[1] < at[2]) {
+		t.Fatalf("rows are not in status order: %v\n%s", at, strings.Join(lines, "\n"))
+	}
+	for _, name := range []string{"✗ claude", "✗ opencode", "✗ cursor"} {
+		row := rowWith(lines, name)
+		if strings.Contains(row, "—") || strings.Contains(row, "m ") {
+			t.Errorf("%s row shows an age while cwd-list failed: %q", name, row)
+		}
+	}
+	// The panel still moves its selection.
+	if m = press(m, "j"); !strings.Contains(view(m), "Agents › opencode") {
+		t.Errorf("j did not move to opencode while cwd-list failed:\n%s", view(m))
+	}
+}
+
+func TestSelectionFollowsTheAgentWhenARefreshReordersTheRows(t *testing.T) {
+	useHome(t)
+	c, f := fixtureClient(t)
+	m := press(press(start(t, c, 120, 40), "3"), "j") // claude, then cursor
+	if !strings.Contains(view(m), "Agents › cursor") {
+		t.Fatalf("j did not select cursor:\n%s", view(m))
+	}
+
+	// opencode is used after the others, so it moves to the top and cursor moves
+	// down a row.
+	b, err := json.Marshal([]map[string]any{
+		{"cwd": "/home/devel/coding/lazymoshi", "sources": []string{"claude"}, "lastUsed": 1795611613},
+		{"cwd": "/tmp", "sources": []string{"claude", "cursor"}, "lastUsed": 1795610707},
+		{"cwd": "/tmp/opencode", "sources": []string{"opencode"}, "lastUsed": 1795612000},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.SetRun("cwd-list --json --limit 20", moshi.Result{Stdout: b})
+	m = press(m, "R")
+
+	lines := leftColumn(view(m), 120)
+	at := agentRows(lines, "✗ opencode", "✗ claude", "✗ cursor")
+	if !(at[0] < at[1] && at[1] < at[2]) {
+		t.Fatalf("refresh did not reorder the rows: %v\n%s", at, strings.Join(lines, "\n"))
+	}
+	if !strings.Contains(view(m), "Agents › cursor") {
+		t.Errorf("the selection left cursor when the rows reordered:\n%s", view(m))
+	}
+	if row := lines[at[2]]; !strings.Contains(row, "▸") {
+		t.Errorf("the cursor row is not the selected one: %q", row)
+	}
+}
+
+func TestAgentsRowsKeepTheirWordAndAgeAtEightyColumns(t *testing.T) {
+	useHome(t)
+	c, _ := fixtureClient(t)
+	m := atTime(press(press(start(t, c, 80, 40), "3"), "a"), sessionsNow)
+	lines := leftColumn(view(m), 80)
+
+	row := rowWith(lines, "· codex")
+	if !strings.Contains(row, "not installed") || !strings.HasSuffix(strings.TrimRight(row, " │"), "—") {
+		t.Errorf("codex row at 80 columns lacks its status word or dash: %q", row)
+	}
+	if row := rowWith(lines, "✗ cursor"); !strings.HasSuffix(strings.TrimRight(row, " │"), "20m") {
+		t.Errorf("cursor row at 80 columns lacks its age: %q", row)
 	}
 }

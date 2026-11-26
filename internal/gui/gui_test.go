@@ -394,19 +394,20 @@ func TestAToggleKeepsTheSelectedAgent(t *testing.T) {
 	c, _ := fixtureClient(t)
 	m := press(start(t, c, 120, 40), "3")
 	m = press(m, "j")
-	m = press(m, "j")
-	if !strings.Contains(view(m), "Agents › cursor") {
-		t.Fatalf("j j did not select cursor")
+	m = press(m, "j") // claude, cursor, then opencode
+	if !strings.Contains(view(m), "Agents › opencode") {
+		t.Fatalf("j j did not select opencode")
 	}
 
-	// Showing every target: opencode now sits at cursor's old row index.
+	// Showing every target: codex comes in before opencode, so opencode moves
+	// down a row.
 	m = press(m, "a")
-	if !strings.Contains(view(m), "Agents › cursor") {
-		t.Errorf("a (show all) moved the selection off cursor")
+	if !strings.Contains(view(m), "Agents › opencode") {
+		t.Errorf("a (show all) moved the selection off opencode")
 	}
 	m = press(m, "a")
-	if !strings.Contains(view(m), "Agents › cursor") {
-		t.Errorf("a (hide) moved the selection off cursor")
+	if !strings.Contains(view(m), "Agents › opencode") {
+		t.Errorf("a (hide) moved the selection off opencode")
 	}
 }
 
@@ -414,8 +415,8 @@ func TestHidingANotInstalledAgentSelectsItsNearestListedNeighbour(t *testing.T) 
 	c, _ := fixtureClient(t)
 	m := press(start(t, c, 120, 40), "3")
 	m = press(m, "a")
-	for range 3 {
-		m = press(m, "j") // claude, codex, opencode, gemini
+	for range 4 {
+		m = press(m, "j") // claude, cursor, codex, opencode, gemini
 	}
 	if !strings.Contains(view(m), "Agents › gemini") {
 		t.Fatalf("selection did not reach gemini in the full list")
@@ -426,6 +427,22 @@ func TestHidingANotInstalledAgentSelectsItsNearestListedNeighbour(t *testing.T) 
 	m = press(m, "a")
 	if !strings.Contains(view(m), "Agents › opencode") {
 		t.Errorf("hiding gemini did not select opencode:\n%s", view(m))
+	}
+}
+
+func TestHidingANotInstalledAgentSelectsTheRowAboveItOnScreen(t *testing.T) {
+	c, _ := fixtureClient(t)
+	m := press(press(press(start(t, c, 120, 40), "3"), "a"), "j")
+	m = press(m, "j") // claude, cursor, codex: the recency order on screen
+	if !strings.Contains(view(m), "Agents › codex") {
+		t.Fatalf("selection did not reach codex in the full list:\n%s", view(m))
+	}
+
+	// codex is not installed. In status order its neighbour is claude, but on
+	// screen the row above it is cursor, which is the one hiding selects.
+	m = press(m, "a")
+	if !strings.Contains(view(m), "Agents › cursor") {
+		t.Errorf("hiding codex did not select cursor, the row above it:\n%s", view(m))
 	}
 }
 

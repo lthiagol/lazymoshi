@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -256,14 +257,16 @@ func statusIcon(status string) string {
 }
 
 // agentsContent is the Agents panel: the installed hooks, or every target when
-// showAll is set. The count is installed of total.
+// showAll is set. The count is installed of total. Once cwd-list has landed the
+// rows run newest used first, each with its last session's age; an agent with no
+// session goes after them, dimmed. Until then they keep status order, no ages.
 func (m Model) agentsContent() panelContent {
 	if !m.status.good() {
 		return panelContent{note: loadNote(m.status)}
 	}
 	hooks := m.status.val.Hooks
 	installed, hidden := 0, 0
-	var items []item
+	var listed []moshi.Hook
 	for _, h := range hooks {
 		if h.Installed() {
 			installed++
@@ -273,11 +276,10 @@ func (m Model) agentsContent() panelContent {
 				continue
 			}
 		}
-		items = append(items, agentItem(h))
+		listed = append(listed, h)
 	}
 	c := panelContent{
 		count: fmt.Sprintf("%d of %d", installed, len(hooks)),
-		items: items,
 	}
 	switch {
 	case m.showAll:
@@ -285,12 +287,70 @@ func (m Model) agentsContent() panelContent {
 	case hidden > 0:
 		c.footnote = fmt.Sprintf("a: show %d not installed", hidden)
 	}
+
+	dated := m.cwd.good()
+	last := lastUses(m.cwd.val)
+	if dated {
+		slices.SortStableFunc(listed, func(a, b moshi.Hook) int {
+			return newestFirst(last, a.Target, b.Target)
+		})
+	}
+	// The row text is the panel column less its border and the selection mark.
+	rowW := leftWidth(m.width) - 4
+	now := m.clock()
+	for _, h := range listed {
+		t, used := last[h.Target]
+		it := agentItem(h, dated && !used)
+		if dated {
+			age := "—"
+			if used {
+				age = ageText(now.Sub(t))
+			}
+			it.text = agentRow(it.text, age, rowW)
+		}
+		c.items = append(c.items, it)
+	}
 	return c
 }
 
-// agentItem is one agent's hook: its icon, target and status word. Its detail
-// is the active Agents tab, not fields.
-func agentItem(h moshi.Hook) item {
+// lastUses is each target's most recent session: the newest LastUsed among the
+// cwd-list entries whose sources include it. A target no entry names is absent,
+// as is one whose entries have no lastUsed.
+func lastUses(entries []moshi.CwdEntry) map[string]time.Time {
+	last := make(map[string]time.Time)
+	for _, e := range entries {
+		if unset(e.LastUsed) {
+			continue
+		}
+		for _, s := range e.Sources {
+			if e.LastUsed.After(last[s]) {
+				last[s] = e.LastUsed
+			}
+		}
+	}
+	return last
+}
+
+// newestFirst orders two targets by their last use, newest first. A target with
+// a last use goes before one without; two without keep their order.
+func newestFirst(last map[string]time.Time, a, b string) int {
+	ta, aok := last[a]
+	tb, bok := last[b]
+	switch {
+	case aok && bok:
+		return tb.Compare(ta)
+	case aok:
+		return -1
+	case bok:
+		return 1
+	}
+	return 0
+}
+
+// agentItem is one agent's hook: its icon, target and status word. A dimmed row
+// is an agent with no session, its target and word muted. Its detail is the
+// active Agents tab, not fields.
+func agentItem(h moshi.Hook, dim bool) item {
 	icon := style.Muted.Render("·")
 	switch {
 	case h.Healthy():
@@ -302,10 +362,25 @@ func agentItem(h moshi.Hook) item {
 	if !h.Installed() {
 		word = "not installed"
 	}
+	name, status := style.Plain, style.Subtle
+	if dim {
+		name, status = style.Muted, style.Muted
+	}
 	return item{
 		name: h.Target,
-		text: icon + " " + style.Plain.Render(padRight(h.Target, agentLabelW)) + style.Subtle.Render(word),
+		text: icon + " " + name.Render(padRight(h.Target, agentLabelW)) + status.Render(word),
 	}
+}
+
+// agentGapW is the cells between an Agents row's text and its age.
+const agentGapW = 2
+
+// agentRow is an Agents row, rowW cells wide, with its age at the right edge, so
+// the ages line up. The text is cut with "…" when it leaves no room for the age.
+func agentRow(text, age string, rowW int) string {
+	textW := max(0, rowW-lipgloss.Width(age)-agentGapW)
+	return padRight(ansi.Truncate(text, textW, "…"), textW) + strings.Repeat(" ", agentGapW) +
+		style.Muted.Render(age)
 }
 
 // settingGapW is the cells between a Settings row's key and its value, and

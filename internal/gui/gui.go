@@ -127,11 +127,16 @@ func (m *Model) refresh() tea.Cmd {
 }
 
 // Update lands read results, write results and the spinner's ticks, and
-// handles keys and window size. Then the detail pane's scroll is brought in
-// step with the screen it now shows, and the Config file tab's read with its
-// agent.
+// handles keys and window size. A landed read keeps the Agents selection on its
+// agent, since a read can move the agent's row. Then the detail pane's scroll is
+// brought in step with the screen it now shows, and the Config file tab's read
+// with its agent.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	agent := m.selectedAgent()
 	next, cmd := m.update(msg)
+	if _, ok := msg.(readLanded); ok {
+		next.followAgent(agent)
+	}
 	next.syncDetail()
 	readFile := next.syncConfig()
 	if readFile != nil {
@@ -330,32 +335,51 @@ func (m Model) handleKey(key tea.KeyPressMsg) (Model, tea.Cmd) {
 
 // toggleAgents flips Agents between installed targets and every target. The
 // selection stays on the same agent: at its new row if it is still listed, else
-// on its nearest listed neighbour in full-list order, else row 0.
+// on its nearest listed neighbour in the display order it had, else row 0.
 func (m *Model) toggleAgents() {
-	name := ""
-	if items := m.content(panelAgents).items; len(items) > 0 {
-		name = items[m.selected(panelAgents, len(items))].name
+	before := m.content(panelAgents).items
+	at := 0
+	if len(before) > 0 {
+		at = m.selected(panelAgents, len(before))
 	}
 	m.showAll = !m.showAll
 	m.cursor[panelAgents] = 0
 
-	hooks := m.status.val.Hooks
-	full := slices.IndexFunc(hooks, func(h moshi.Hook) bool { return h.Target == name })
-	if full < 0 {
-		return
-	}
 	listed := m.content(panelAgents).items
-	for d := range len(hooks) {
-		for _, i := range [...]int{full - d, full + d} {
-			if i < 0 || i >= len(hooks) {
+	for d := range len(before) {
+		for _, i := range [...]int{at - d, at + d} {
+			if i < 0 || i >= len(before) {
 				continue
 			}
-			row := slices.IndexFunc(listed, func(it item) bool { return it.name == hooks[i].Target })
+			row := slices.IndexFunc(listed, func(it item) bool { return it.name == before[i].name })
 			if row >= 0 {
 				m.cursor[panelAgents] = row
 				return
 			}
 		}
+	}
+}
+
+// selectedAgent is the target the Agents panel's selection is on, or "" when the
+// panel lists none.
+func (m Model) selectedAgent() string {
+	items := m.content(panelAgents).items
+	if len(items) == 0 {
+		return ""
+	}
+	return items[m.selected(panelAgents, len(items))].name
+}
+
+// followAgent moves the Agents selection to agent's row, where a landed read
+// has left it. An agent the panel no longer lists leaves the selection where it
+// is.
+func (m *Model) followAgent(agent string) {
+	if agent == "" {
+		return
+	}
+	items := m.content(panelAgents).items
+	if i := slices.IndexFunc(items, func(it item) bool { return it.name == agent }); i >= 0 {
+		m.cursor[panelAgents] = i
 	}
 }
 
