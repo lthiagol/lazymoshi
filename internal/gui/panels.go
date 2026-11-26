@@ -239,8 +239,17 @@ func (m Model) doctorContent() panelContent {
 			},
 		})
 	}
-	count := style.Bad.Render(fmt.Sprintf("%d✗", fail)) + " " + style.Warn.Render(fmt.Sprintf("%d⚠", warn))
-	return panelContent{count: count, items: items}
+	var counts []string
+	if fail > 0 {
+		counts = append(counts, style.Bad.Render(fmt.Sprintf("%d✗", fail)))
+	}
+	if warn > 0 {
+		counts = append(counts, style.Warn.Render(fmt.Sprintf("%d⚠", warn)))
+	}
+	if len(counts) == 0 {
+		counts = append(counts, style.Good.Render("✓"))
+	}
+	return panelContent{count: strings.Join(counts, " "), items: items}
 }
 
 // statusIcon is the coloured icon of a doctor status: ✓ ok, ⚠ warn, ✗ fail.

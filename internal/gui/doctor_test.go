@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -279,5 +280,57 @@ func TestDoctorFooterListsItsKeys(t *testing.T) {
 	m := doctorAt(t, c, doctorChecks, 0)
 	if !strings.Contains(view(m), "f fix · F fix all") {
 		t.Errorf("footer lacks the Doctor keys:\n%s", view(m))
+	}
+}
+
+// doctorBorder is the Doctor panel's top border, its title and count, with the
+// detail pane cut away.
+func doctorBorder(t *testing.T, c *moshi.Client) string {
+	t.Helper()
+	v := view(start(t, c, 120, 40))
+	border := screenLine(v, "2 Doctor")
+	if border == "" {
+		t.Fatalf("view lacks the Doctor title:\n%s", v)
+	}
+	return ansi.Cut(border, 0, leftWidth(120))
+}
+
+// doctorClient is fixtureClient with the doctor read reporting one feature per
+// status given.
+func doctorClient(t *testing.T, statuses ...string) *moshi.Client {
+	t.Helper()
+	c, f := fixtureClient(t)
+	var features []string
+	for i, s := range statuses {
+		features = append(features, fmt.Sprintf(`{"id":"f%d","name":"Feature %d","about":"about it","status":%q,"detail":"","fixes":[]}`, i, i, s))
+	}
+	doctor := `{"version":"0.4.65","hostname":"devbox","features":[` + strings.Join(features, ",") + `],"checks":[],"fixes":[]}`
+	f.SetRun("doctor --json", moshi.Result{Stdout: []byte(doctor)})
+	return c
+}
+
+func TestDoctorCountShowsOnlyNonZeroCounts(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		statuses []string
+		want     string
+		absent   []string
+	}{
+		{"fails and warnings", []string{"fail", "ok", "fail", "warn", "warn", "warn"}, "2✗ 3⚠", []string{"0"}},
+		{"only warnings", []string{"ok", "warn", "warn"}, "2⚠", []string{"✗", "0"}},
+		{"only fails", []string{"fail", "ok"}, "1✗", []string{"⚠", "0"}},
+		{"all ok", []string{"ok", "ok"}, "✓", []string{"✗", "⚠", "0"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			border := doctorBorder(t, doctorClient(t, tc.statuses...))
+			if !strings.Contains(border, tc.want) {
+				t.Errorf("Doctor count lacks %q: %q", tc.want, border)
+			}
+			for _, bad := range tc.absent {
+				if strings.Contains(border, bad) {
+					t.Errorf("Doctor count has %q, want none: %q", bad, border)
+				}
+			}
+		})
 	}
 }

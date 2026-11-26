@@ -58,7 +58,7 @@ Build: `make build` → `bin/lazymoshi`.
 ## Doctor (read-only)
 
 - [ ] Checks: grouped checks match `moshi-hook doctor --json`
-- [ ] Features: one row per feature, with the status icon matching its checks
+- [ ] Features: one row per feature, with the status icon matching its checks; the border count shows only the non-zero `N✗` / `N⚠` (or `✓` when nothing fails or warns)
 - [ ] Checklist: the static list of things to check by hand is shown
 
 ## Doctor (changes the host)

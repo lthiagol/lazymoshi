@@ -85,6 +85,7 @@ footer: panel keys │ global keys
 
 - Panels are bordered boxes; the title sits in the top border (`─ 3 Agents ── 3 of 20 ─`), count right-aligned. The focused panel's border uses the accent (Mauve); the others Surface2. The focused panel gets the spare height; the others keep a minimum (title + 1–3 rows).
 - The detail pane follows the selected row of the focused panel. Tabs are switched with `←` / `→` (also `h` / `l`, `[` / `]`).
+- Doctor's count (its border) shows only non-zero counts, `2✗ 3⚠`, `2✗`, or `3⚠`; a clean doctor (no feature fails or warns) shows one green `✓`.
 - Status icons: `✓` ok (Green), `⚠` warn (Yellow), `✗` fail/stale (Red), `·` not installed (Overlay0), `●` running.
 
 ## Panels

@@ -21,3 +21,4 @@
 | U15 | Agents › Settings tab: host-wide settings that affect the agent (display only) | done |
 | U16 | Agents panel ordered by recent use, with last-session age | done |
 | U17 | Mouse: click focus/select, wheel scroll, tab clicks, modal buttons with a 400 ms click guard | done |
+| U18 | Doctor count: green ✓ when clean, only non-zero ✗/⚠ counts | done |
