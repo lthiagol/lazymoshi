@@ -20,6 +20,7 @@ func (m Model) helpView() string {
 	} else {
 		lines = append(lines, style.Muted.Render("no keys yet"))
 	}
+	lines = append(lines, "", style.Muted.Render("mouse: click focuses, selects, switches tab · wheel scrolls"))
 	lines = append(lines, "", style.Subtle.Render("esc or ? closes"))
 	return modalBox(strings.Join(lines, "\n"), "", "")
 }

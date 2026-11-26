@@ -2,6 +2,7 @@ package gui
 
 import (
 	"strings"
+	"time"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
@@ -31,12 +32,19 @@ type dialog struct {
 	onYes    func(m *Model) tea.Cmd
 	onSubmit func(m *Model, value string) tea.Cmd
 	field    textinput.Model
+	opened   time.Time // when it opened, by m.clock; see clickGuard
+}
+
+// openDialog shows d, stamped with when it opened.
+func (m *Model) openDialog(d dialog) {
+	d.opened = m.clock()
+	m.dlg = d
 }
 
 // confirm opens a y/n question. onYes runs when the user answers yes; no
 // answer or esc runs nothing. Opening a modal runs no command.
 func (m *Model) confirm(question string, onYes func(m *Model) tea.Cmd) {
-	m.dlg = dialog{kind: confirmDialog, text: question, onYes: onYes}
+	m.openDialog(dialog{kind: confirmDialog, text: question, onYes: onYes})
 }
 
 // input opens a one-line prompt. onSubmit gets the value with its surrounding
@@ -53,7 +61,7 @@ func (m *Model) inputValue(prompt, value string, onSubmit func(m *Model, value s
 	field.SetWidth(modalWidth - 8)
 	field.SetValue(value)
 	field.Focus()
-	m.dlg = dialog{kind: inputDialog, text: prompt, onSubmit: onSubmit, field: field}
+	m.openDialog(dialog{kind: inputDialog, text: prompt, onSubmit: onSubmit, field: field})
 }
 
 // dialogKey answers the open modal. It swallows every key the modal does not
@@ -92,10 +100,10 @@ func (m Model) modalView() string {
 	switch m.dlg.kind {
 	case confirmDialog:
 		body := lipgloss.NewStyle().Width(modalWidth - 4).Render(style.Plain.Bold(true).Render(m.dlg.text))
-		return modalBox(body, "", hintLine(confirmKeys))
+		return modalBox(body, "", m.modalKeyLine())
 	case inputDialog:
 		body := lipgloss.NewStyle().Width(modalWidth - 4).Render(style.Plain.Render(m.dlg.text))
-		return modalBox(body, m.dlg.field.View(), hintLine(inputKeys))
+		return modalBox(body, m.dlg.field.View(), m.modalKeyLine())
 	}
 	return ""
 }
@@ -120,10 +128,60 @@ func modalBox(body, field, keys string) string {
 
 // overlay draws box over screen, centred, and returns the composed screen.
 func overlay(screen, box string, w, h int) string {
-	x := max(0, (w-lipgloss.Width(box))/2)
-	y := max(0, (h-lipgloss.Height(box))/2)
+	x, y := overlayOrigin(box, w, h)
 	return lipgloss.NewCompositor(
 		lipgloss.NewLayer(screen),
 		lipgloss.NewLayer(box).X(x).Y(y),
 	).Render()
+}
+
+// overlayOrigin is the screen cell of box's top left corner when overlay
+// centres it on a w by h screen.
+func overlayOrigin(box string, w, h int) (x, y int) {
+	return max(0, (w-lipgloss.Width(box))/2), max(0, (h-lipgloss.Height(box))/2)
+}
+
+// modalButton is a clickable button on a modal's key line and the key a click
+// on it stands for.
+type modalButton struct {
+	label string
+	key   tea.KeyPressMsg
+}
+
+// buttonGap is the space between a modal's buttons; hintGap is the space
+// between the last button and the key hints, one cell so the line fits the box.
+const (
+	buttonGap = "  "
+	hintGap   = " "
+)
+
+// modalButtons are the open modal's buttons, in the order the key line shows
+// them: yes and no on a confirm, ok and cancel on an input.
+func (m Model) modalButtons() []modalButton {
+	switch m.dlg.kind {
+	case confirmDialog:
+		return []modalButton{
+			{"[ yes ]", tea.KeyPressMsg{Code: 'y', Text: "y"}},
+			{"[ no ]", tea.KeyPressMsg{Code: 'n', Text: "n"}},
+		}
+	case inputDialog:
+		return []modalButton{
+			{"[ ok ]", tea.KeyPressMsg{Code: tea.KeyEnter}},
+			{"[ cancel ]", tea.KeyPressMsg{Code: tea.KeyEscape}},
+		}
+	}
+	return nil
+}
+
+// modalKeyLine is the open modal's last line: its buttons, then its key hints.
+func (m Model) modalKeyLine() string {
+	keys := confirmKeys
+	if m.dlg.kind == inputDialog {
+		keys = inputKeys
+	}
+	var parts []string
+	for _, b := range m.modalButtons() {
+		parts = append(parts, style.Plain.Bold(true).Render(b.label))
+	}
+	return strings.Join(parts, buttonGap) + hintGap + hintLine(keys)
 }

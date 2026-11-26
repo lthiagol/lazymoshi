@@ -24,6 +24,15 @@ Build: `make build` → `bin/lazymoshi`.
 - [ ] `R` refreshes every panel; the Log pane shows one `refresh · N reads` row
 - [ ] `?` opens the help, which lists the focused panel's keys; `esc` closes it
 
+## Mouse
+
+- [ ] Clicking a panel focuses it; clicking a row selects it (also in a scrolled list)
+- [ ] Clicking a detail tab name switches to it
+- [ ] The wheel over the focused panel moves its selection; over an unfocused panel or the Log pane it does nothing; over the detail pane it scrolls it
+- [ ] With a confirm open (e.g. Agents `u`), clicking outside its buttons does nothing; clicking `[ no ]` closes it and runs nothing — try this first
+- [ ] Clicking `[ yes ]` on that confirm runs the write, as `y` does **(changes the host)**
+- [ ] With `?` help open, clicks do nothing
+
 ## Host (read-only)
 
 - [ ] Status: daemon, installed version, pairing, E2EE and auto-update rows match `moshi-hook probe --json`, `status --json`, `e2ee status` and `set`

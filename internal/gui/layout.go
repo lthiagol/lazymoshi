@@ -61,22 +61,29 @@ func leftWidth(total int) int {
 // rows the others leave.
 func (m Model) renderLeft(w, h int) []string {
 	var contents [numPanels]panelContent
-	var rows [numPanels]int
 	for p := range numPanels {
 		contents[p] = m.content(p)
+	}
+	heights := m.panelHeights(contents, h)
+	var lines []string
+	for p := range numPanels {
+		lines = append(lines, m.renderPanel(p, contents[p], w, heights[p])...)
+	}
+	return lines
+}
+
+// panelHeights is each panel's height, border included, in a column of h rows,
+// contents being the panels' contents.
+func (m Model) panelHeights(contents [numPanels]panelContent, h int) [numPanels]int {
+	var rows [numPanels]int
+	for p := range numPanels {
 		n := len(contents[p].items)
 		if contents[p].footnote != "" {
 			n++
 		}
 		rows[p] = max(1, n)
 	}
-
-	heights := leftHeights(h, m.focus, rows)
-	var lines []string
-	for p := range numPanels {
-		lines = append(lines, m.renderPanel(p, contents[p], w, heights[p])...)
-	}
-	return lines
+	return leftHeights(h, m.focus, rows)
 }
 
 // leftHeights splits h rows among the six panels, where rows[p] is how many
@@ -129,12 +136,18 @@ func (m Model) renderPanel(p panelID, c panelContent, w, h int) []string {
 		rows = append(rows, "  "+style.Muted.Render(c.footnote))
 	}
 
-	start := 0
-	if inner := h - 2; sel >= inner {
-		start = sel - inner + 1
-	}
+	start := panelStart(sel, h)
 	title := fmt.Sprintf("%d %s", int(p)+1, panelNames[p]) + m.filterTitle(p)
 	return box(title, c.count, rows[start:], w, h, focused)
+}
+
+// panelStart is the first row a panel h rows tall shows, with row sel
+// selected: the list scrolls so the selection sits on the bottom visible row.
+func panelStart(sel, h int) int {
+	if inner := h - 2; sel >= inner {
+		return sel - inner + 1
+	}
+	return 0
 }
 
 // renderRight stacks the detail pane above the log pane, in h rows.

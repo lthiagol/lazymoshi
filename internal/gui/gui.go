@@ -156,6 +156,11 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		m.width, m.height = msg.Width, msg.Height
 	case tea.KeyPressMsg:
 		return m.handleKey(msg)
+	case tea.MouseClickMsg:
+		cmd := m.mouseClick(tea.Mouse(msg))
+		return m, cmd
+	case tea.MouseWheelMsg:
+		m.mouseWheel(tea.Mouse(msg))
 	case followOpenMsg:
 		cmd := m.followOpened(msg)
 		return m, cmd
@@ -413,8 +418,14 @@ func (m *Model) cycleTab(d int) tea.Cmd {
 	if n < 2 {
 		return nil
 	}
+	return m.selectTab((m.tab + d + n) % n)
+}
+
+// selectTab makes tab i the focused panel's active detail tab. It returns what
+// the tab needs to read.
+func (m *Model) selectTab(i int) tea.Cmd {
 	old := m.tab
-	m.tab = (m.tab + d + n) % n
+	m.tab = i
 	return m.tabChanged(old)
 }
 
@@ -428,5 +439,6 @@ func (m Model) selected(p panelID, n int) int {
 func (m Model) View() tea.View {
 	v := tea.NewView(m.render())
 	v.AltScreen = true
+	v.MouseMode = tea.MouseModeCellMotion
 	return v
 }

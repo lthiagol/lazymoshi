@@ -115,6 +115,16 @@ Global: `↑↓`/`jk` move · `ctrl+d`/`ctrl+u` (half page), `ctrl+e`/`ctrl+y` (
 
 The footer shows the focused panel's keys, then the global keys.
 
+## Mouse
+
+Cell-motion mouse (`View().MouseMode = tea.MouseModeCellMotion`), handled in `internal/gui/mouse.go`; hit-testing reuses the renderer's geometry (`panelHeights`, `panelStart`, `tabLayout`, `overlayOrigin`, `modalKeyLine`). Each action runs the same code path as its key.
+
+- Left click on a panel focuses it; on a list row also selects that row. Left click on a detail tab name switches to it.
+- Wheel over the focused panel moves its selection one row; over an unfocused panel or the Log pane it does nothing. Wheel over the detail pane scrolls it 3 lines.
+- Confirm modals show `[ yes ]  [ no ]` (= `y` / `n`), input modals `[ ok ]  [ cancel ]` (= `enter` / `esc`). While a modal, the help overlay or a filter being typed is open, every other click and the wheel do nothing.
+- A modal's buttons ignore clicks for 400 ms after it opens (stamped by `openDialog` with the model clock), so a double-click that opens a confirm cannot answer it unseen; keys are not delayed.
+- The too-small screen ignores the mouse.
+
 ## Settings kinds
 
 `on`/`off` values → bool (space toggles). `auto-update` → enum `auto|ask|off`. `proxy` → enum `env|system|off` plus free text. Everything else → text, edited in a one-line input; an empty submit cancels.
