@@ -24,7 +24,27 @@ const (
 	agentsOverview = iota
 	agentsConfig
 	agentsSessions
+	agentsSettings
 )
+
+// inlineVisuals is the setting that only applies to inlineVisualsTargets.
+const inlineVisuals = "inline-visuals"
+
+// agentSettingKeys are the host-wide settings the Settings tab shows, in the
+// order it shows them. moshi-hook has no per-agent settings, so each applies to
+// every agent, except inlineVisuals.
+var agentSettingKeys = []string{
+	inlineVisuals,
+	"usage-collection",
+	"mute-push",
+	"suppress-nested-agent-push",
+	"suppress-push-while-unlocked",
+	"suppress-push-without-mux",
+}
+
+// inlineVisualsTargets are the targets inline-visuals teaches to show charts and
+// diagrams inline in Moshi chats.
+var inlineVisualsTargets = []string{"claude", "codex"}
 
 // configMaxBytes is the largest config file the Config file tab reads.
 const configMaxBytes = 512 << 10
@@ -352,6 +372,8 @@ func (m Model) agentBody(h moshi.Hook, w int) []string {
 		return m.agentConfigBody(h)
 	case agentsSessions:
 		return m.agentSessionsBody(h)
+	case agentsSettings:
+		return m.agentSettingsBody(h, w)
 	}
 	return agentOverviewBody(h, w)
 }
@@ -502,6 +524,33 @@ func (m Model) agentSessionsBody(h moshi.Hook) []string {
 	}
 	if len(lines) == 0 {
 		return []string{style.Muted.Render(fmt.Sprintf("none in the last %d directories", cwdLimit))}
+	}
+	return lines
+}
+
+// agentSettingsBody is the Settings tab: a dim line saying the settings are
+// host-wide, then each setting that applies to h's target, its value and its
+// description wrapped to w cells. A setting missing from the read is skipped. A
+// read still pending or failed says so instead.
+func (m Model) agentSettingsBody(h moshi.Hook, w int) []string {
+	if !m.settings.good() {
+		return []string{loadNote(m.settings)}
+	}
+	lines := []string{style.Muted.Render("host-wide · applies to all agents · change in 4 Settings")}
+	for _, key := range agentSettingKeys {
+		if key == inlineVisuals && !slices.Contains(inlineVisualsTargets, h.Target) {
+			continue
+		}
+		st, ok := settingNamed(m.settings.val, key)
+		if !ok {
+			continue
+		}
+		lines = append(lines, "", fieldLine(st.Key, settingValueText(st)))
+		if st.Description != "" {
+			for _, d := range strings.Split(style.Muted.Width(w-2).Render(st.Description), "\n") {
+				lines = append(lines, "  "+d)
+			}
+		}
 	}
 	return lines
 }

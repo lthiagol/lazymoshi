@@ -272,8 +272,9 @@ func TestBracketsSwitchDetailTabsAndWrap(t *testing.T) {
 	steps := []struct{ key, want string }{
 		{"]", "Config file"},
 		{"]", "Sessions"},
+		{"]", "Settings"},
 		{"]", "Overview"},
-		{"[", "Sessions"},
+		{"[", "Settings"},
 	}
 	for _, s := range steps {
 		m = press(m, s.key)
@@ -292,10 +293,11 @@ func TestArrowsAndHLSwitchDetailTabsLikeBrackets(t *testing.T) {
 	steps := []struct{ key, want string }{
 		{"right", "Config file"},
 		{"l", "Sessions"},
+		{"]", "Settings"},
 		{"]", "Overview"},
-		{"left", "Sessions"},
-		{"h", "Config file"},
-		{"[", "Overview"},
+		{"left", "Settings"},
+		{"h", "Sessions"},
+		{"[", "Config file"},
 	}
 	for _, s := range steps {
 		m = press(m, s.key)

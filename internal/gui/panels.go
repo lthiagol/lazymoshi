@@ -35,7 +35,7 @@ var panelNames = [numPanels]string{"Host", "Doctor", "Agents", "Settings", "Usag
 var panelTabs = [numPanels][]string{
 	panelHost:   {"Status", "Update", "Service", "E2EE", "SSH keys", "Logs"},
 	panelDoctor: {"Checks", "Features", "Checklist"},
-	panelAgents: {"Overview", "Config file", "Sessions"},
+	panelAgents: {"Overview", "Config file", "Sessions", "Settings"},
 }
 
 const (

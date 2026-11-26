@@ -286,6 +286,137 @@ func TestSessionsTabListsTheRowsWhoseSourcesIncludeTheTarget(t *testing.T) {
 	}
 }
 
+// agentSettingsTab steps the Agents detail to its Settings tab from Overview.
+func agentSettingsTab(m tea.Model) tea.Model {
+	return press(press(press(m, "]"), "]"), "]")
+}
+
+func TestAgentsSettingsTabShowsHostWideSettingsForClaude(t *testing.T) {
+	useHome(t)
+	c, _ := fixtureClient(t)
+	m := agentSettingsTab(press(start(t, c, 160, 40), "3"))
+
+	if got := underlinedTab(view(m), panelTabs[panelAgents]); got != "Settings" {
+		t.Fatalf("active tab = %q, want Settings:\n%s", got, view(m))
+	}
+	pane := detailPane(view(m), 160)
+	if !strings.Contains(pane, "host-wide · applies to all agents · change in 4 Settings") {
+		t.Errorf("Settings tab does not say its settings are host-wide:\n%s", pane)
+	}
+	// Each row is in the order the tab lists them, with its fixture value.
+	rows := []string{
+		"inline-visuals: on",
+		"usage-collection: on",
+		"mute-push: off",
+		"suppress-nested-agent-push: on",
+		"suppress-push-while-unlocked: off",
+		"suppress-push-without-mux: on",
+	}
+	last := -1
+	for _, row := range rows {
+		at := strings.Index(pane, row)
+		if at < 0 {
+			t.Fatalf("Settings tab lacks %q:\n%s", row, pane)
+		}
+		if at < last {
+			t.Errorf("Settings tab lists %q out of order:\n%s", row, pane)
+		}
+		last = at
+	}
+	for _, want := range []string{
+		"teach Claude Code and Codex to show charts",
+		"call Claude, Codex and other agents' account APIs",
+		"mute completion and error notifications",
+		"stop notifying for agents launched by another agent",
+		"silence push notifications while this Mac is unlocked",
+		"silence push notifications for agents outside a multiplexer",
+	} {
+		if !strings.Contains(pane, want) {
+			t.Errorf("Settings tab lacks the description %q:\n%s", want, pane)
+		}
+	}
+}
+
+func TestAgentsSettingsTabHidesInlineVisualsForOtherTargets(t *testing.T) {
+	useHome(t)
+	c, _ := fixtureClient(t)
+	m := press(start(t, c, 160, 40), "3")
+	m = press(m, "a")
+	m = press(m, "j") // claude, then codex
+	m = agentSettingsTab(m)
+
+	if !strings.Contains(view(m), "Agents › codex") {
+		t.Fatalf("j did not select codex:\n%s", view(m))
+	}
+	if pane := detailPane(view(m), 160); !strings.Contains(pane, "inline-visuals: on") {
+		t.Errorf("Settings tab of codex lacks inline-visuals:\n%s", pane)
+	}
+
+	m = press(press(m, "j"), "j") // opencode, then gemini
+	if !strings.Contains(view(m), "Agents › gemini") {
+		t.Fatalf("j j did not select gemini:\n%s", view(m))
+	}
+	pane := detailPane(view(m), 160)
+	if strings.Contains(pane, "inline-visuals") {
+		t.Errorf("Settings tab of gemini lists inline-visuals:\n%s", pane)
+	}
+	if !strings.Contains(pane, "usage-collection: on") {
+		t.Errorf("Settings tab of gemini lacks usage-collection:\n%s", pane)
+	}
+}
+
+func TestAgentsSettingsTabSkipsASettingMissingFromTheRead(t *testing.T) {
+	useHome(t)
+	c, f := fixtureClient(t)
+	b, err := moshitest.LoadFixture("set.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// An older moshi-hook does not list inline-visuals.
+	var kept []string
+	for _, line := range strings.Split(string(b), "\n") {
+		if !strings.HasPrefix(line, "inline-visuals") {
+			kept = append(kept, line)
+		}
+	}
+	f.SetRun("set", moshi.Result{Stdout: []byte(strings.Join(kept, "\n"))})
+	m := agentSettingsTab(press(start(t, c, 160, 40), "3"))
+
+	pane := detailPane(view(m), 160)
+	if strings.Contains(pane, "inline-visuals") {
+		t.Errorf("Settings tab lists a setting the read lacks:\n%s", pane)
+	}
+	if !strings.Contains(pane, "usage-collection: on") {
+		t.Errorf("Settings tab dropped the settings the read has:\n%s", pane)
+	}
+}
+
+func TestAgentsSettingsTabSaysWhileSettingsLoad(t *testing.T) {
+	useHome(t)
+	c, _ := fixtureClient(t)
+	m := agentSettingsTab(press(start(t, c, 160, 40), "3")).(Model)
+	m.settings = result[moshi.Settings]{} // the settings read has not landed
+
+	if pane := detailPane(view(m), 160); !strings.Contains(pane, "loading…") {
+		t.Errorf("Settings tab does not say it is loading:\n%s", pane)
+	}
+}
+
+func TestAgentsSettingsTabSaysWhyTheSettingsReadFailed(t *testing.T) {
+	useHome(t)
+	c, f := fixtureClient(t)
+	f.SetRunErr("set", errTest("boom"))
+	m := agentSettingsTab(press(start(t, c, 160, 40), "3"))
+
+	pane := detailPane(view(m), 160)
+	if !strings.Contains(pane, "✗") || !strings.Contains(pane, "boom") {
+		t.Errorf("Settings tab does not say why the read failed:\n%s", pane)
+	}
+	if strings.Contains(pane, "host-wide") {
+		t.Errorf("Settings tab shows its header over a failed read:\n%s", pane)
+	}
+}
+
 func TestAgentsFooterShowsItsKeys(t *testing.T) {
 	c, _ := fixtureClient(t)
 	v := view(press(start(t, c, 160, 40), "3"))

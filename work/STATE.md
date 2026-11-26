@@ -18,3 +18,4 @@
 | U12 | ←/→ and h/l switch detail tabs | done |
 | U13 | Host › Service tab: service status, install, uninstall | done |
 | U14 | Agents: mark moshi-generated config files, confirm before editing | done |
+| U15 | Agents › Settings tab: host-wide settings that affect the agent (display only) | done |
