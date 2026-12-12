@@ -1,4 +1,4 @@
-.PHONY: help build run test test-fast lint fmt fmt-check ci clean
+.PHONY: help build run test test-fast lint fmt fmt-check guard-test ci clean
 
 # The race detector needs cgo; some machines default it off.
 RACE_ENV := CGO_ENABLED=1
@@ -38,8 +38,11 @@ fmt: ## Format the code with gofmt
 fmt-check: ## Fail if any file needs gofmt
 	@files="$$(gofmt -l .)"; if [ -n "$$files" ]; then echo "Files needing gofmt:"; echo "$$files"; exit 1; fi
 
-# The full gate: gofmt check, vet, race tests, build.
-ci: fmt-check lint test build ## The full gate: fmt-check, vet, race tests, build
+guard-test: ## Check the agent Bash guard (scripts/guard-bash.sh) blocks moshi writes
+	@scripts/guard-bash_test.sh
+
+# The full gate: gofmt check, vet, guard cases, race tests, build.
+ci: fmt-check lint guard-test test build ## The full gate: fmt-check, vet, guard, race tests, build
 
 clean: ## Remove bin/
 	rm -rf bin/
